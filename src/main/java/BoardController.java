@@ -35,7 +35,8 @@ public class BoardController {
             new Piece(BoardLayout.RED.entranceRow(), BoardLayout.RED.entranceCol()),
             new Piece(BoardLayout.TEAL.entranceRow(), BoardLayout.TEAL.entranceCol())
     };
-    private final ImageView[] sprites = new ImageView[pieces.length];
+    private int playerPieces = 4;
+    private final ImageView[][] sprites = new ImageView[pieces.length][playerPieces];
 
     private int currentPlayer = 1;
     private boolean gameOver;
@@ -63,8 +64,10 @@ public class BoardController {
         }
 
         for (int i = 0; i < pieces.length; i++) {
-            sprites[i] = makeView(loadImage("player" + (i + 1) + ".png"));
-            boardGrid.getChildren().add(sprites[i]);
+            for(int j = 0; j<playerPieces; j++){
+                sprites[i][j] = makeView(loadImage("player" + (i + 1) + ".png"));
+                boardGrid.getChildren().add(sprites[i][j]);
+            }
         }
         drawBoard();
     }
@@ -145,7 +148,24 @@ public class BoardController {
             }
         }
         for (int i = 0; i < pieces.length; i++) {
-            GridPane.setConstraints(sprites[i], pieces[i].getCol() + 1, pieces[i].getRow());
+            // First sprite follows the existing moving piece.
+            GridPane.setConstraints(sprites[i][0],pieces[i].getCol() + 1, pieces[i].getRow());
+
+            BoardLayout.Door startDoor = i == 0 ? BoardLayout.RED : BoardLayout.TEAL;
+
+            int spriteIndex = 1;
+
+            for (int row = startDoor.row(); row < startDoor.row() + BoardLayout.Door.SIZE; row++) {
+                for (int col = startDoor.col(); col < startDoor.col() + BoardLayout.Door.SIZE; col++) {
+
+                    if (startDoor.isEntrance(row, col)) {
+                        continue;
+                    }
+
+                    GridPane.setConstraints(sprites[i][spriteIndex], col + 1, row);
+                    spriteIndex++;
+                }
+            }
         }
         updateShiftButtons();
     }
