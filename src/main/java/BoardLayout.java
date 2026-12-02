@@ -108,7 +108,7 @@ public class BoardLayout {
         return board.clone();
     }
 
-    // uses a queue to ensure there is an opening route in the start of the game, to ensure theres no unwinnable games
+    // uses a BFS to ensure there is an opening route in the start of the game, to ensure theres no unwinnable games
     // the route is reversible, so a single search checks both players' opening paths.
     private boolean hasOpeningRoute(char[][] candidate) {
         boolean[][] visited = new boolean[ROWS][COLS];
@@ -169,4 +169,46 @@ public class BoardLayout {
     public boolean shiftSlider(int row, int amount) {
         return boardShift.shiftSlider(BoardShift.sliderForRow(row), amount);
     }
+
+    public boolean canEnter(Piece mover, int player, Piece[] playerPieces, int row, int col) {
+        if (!isPlayable(row, col)) {
+            return false;
+        }
+
+        // players pieces occupy their own squares
+        for (Piece p : playerPieces) {
+            if (p != mover && p.getRow() == row && p.getCol() == col) {
+                return false;
+            }
+        }
+        Door destinationDoor = doorAt(row, col);
+
+        //doors will need to be updated with adding multiple players
+        if (destinationDoor != null) {
+            Door home = player == 1 ? RED : TEAL;
+
+            boolean leavingHome =
+                    destinationDoor == home
+                    && home.covers(mover.getRow(), mover.getCol());
+
+            boolean reachingGoal =
+                    destinationDoor == Piece.goalFor(player)
+                    && destinationDoor.isEntrance(row, col);
+
+            // with the new pieces, canEnter makes sure the pieces are able to be moved outside of home without being locked in
+            // this may need to be updated in the future ?
+            return leavingHome || reachingGoal;
+        }
+        return tileAt(row, col) == 'S';
+    }
+
+    public boolean hasLegalMove(Piece piece, int player, Piece[] playerPieces) {
+        int row = piece.getRow();
+        int col = piece.getCol();
+
+        return canEnter(piece, player, playerPieces, row - 1, col)
+                || canEnter(piece, player, playerPieces, row + 1, col)
+                || canEnter(piece, player, playerPieces, row, col - 1)
+                || canEnter(piece, player, playerPieces, row, col + 1);
+        }
 }

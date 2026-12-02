@@ -34,11 +34,6 @@ public class Piece {
         this.y = col;
     }
 
-    //checks if the movement is valid, path checking is already in BoardController
-    public boolean canMove(int row, int col) {
-        return true;
-    }
-
     public static BoardLayout.Door goalFor(int player) {
         return switch (player) {
             case 1 -> BoardLayout.TEAL;
