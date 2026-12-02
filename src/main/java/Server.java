@@ -11,7 +11,7 @@ public class Server {
 
     private static CopyOnWriteArrayList<ClientHandler> clients =
             new CopyOnWriteArrayList<>();
-    int numClients = 2;
+    //int numClients = 2;
 
     public Server(String addr, int port) {
 
@@ -23,6 +23,9 @@ public class Server {
             System.out.println("Server Started " + addr + ":" + port);
             System.out.println("Waiting for clients");
 
+            int nextClientId = 1;
+
+            /*
             for(int i = 0; i < 2; i++) {
                 try{
                 ProcessBuilder pb = new ProcessBuilder(
@@ -35,7 +38,7 @@ public class Server {
                     System.out.println("Error starting client process: " + e.getMessage());
                 }
             }
-
+            */
 
             while (true) {
 
@@ -45,7 +48,8 @@ public class Server {
                         + s.getRemoteSocketAddress());
                         
 
-                ClientHandler client = new ClientHandler(s);
+                ClientHandler client = new ClientHandler(s, nextClientId);
+                nextClientId++;
 
                 new Thread(client).start();
             }
@@ -62,6 +66,7 @@ public class Server {
             if (client != sender) {
 
                 try {
+                    System.out.println("Broadcasting: " + message);
                     client.send(message);
 
                 } catch (IOException e) {
@@ -74,12 +79,14 @@ public class Server {
     // Handles each connected client separately
     static class ClientHandler implements Runnable {
 
+        private final int playerNumber;
         private Socket s;
         private DataInputStream in;
         private DataOutputStream out;
 
-        public ClientHandler(Socket socket) {
-            s = socket;
+        public ClientHandler(Socket socket, int playerNumber) {
+            this.s = socket;
+            this.playerNumber = playerNumber;
         }
 
         public void run() {
@@ -91,6 +98,8 @@ public class Server {
                 out = new DataOutputStream(s.getOutputStream());
 
                 clients.add(this);
+
+                send("PLAYER|" + playerNumber);
 
                 while (true) {
 

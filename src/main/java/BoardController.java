@@ -304,9 +304,6 @@ public class BoardController {
         piece.moveTo(newRow, newCol);
         movesLeft--;
         selectionLocked = true; // locks the home door after the piece has been moved
-        if(client != null) {
-            client.sendMove(currentPlayer, newRow, newCol);
-        }
 
         boolean captured = false;
         if (piece.isWin(currentPlayer)) {
@@ -449,8 +446,25 @@ public class BoardController {
         this.client = client;
     }
 
+    public void receiveState(
+        int p1row, int p1col,
+        int p2row, int p2col,
+        int player, int moves,
+        int dieA, int dieB) {
+            for(int i = 0 ; i< players ; i++){   //edited for pieces + dynamically for more players (in future)
+                for(int j = 0; j<playerPieces; j++){
+                    pieces[i][j].moveTo(p1row, p1col);
+                }
+            }
 
-    public void recieveMove(int player, int row, int col) {
+        currentPlayer = player;
+        movesLeft = moves;
+
+        drawBoard();
+    }
+
+    public void receiveMove(int player, int row, int col) {
+        System.out.println("Recieved move for player " + player + ": " + row + ", " + col);
         if (player < 1 || player > 2) {
             return;
         }

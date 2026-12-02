@@ -18,20 +18,51 @@ public class Main extends Application {
         Client client = new Client("127.0.0.1", 5000, message -> {
             Platform.runLater(() -> {
                 String[] data = message.split("\\|");
-                if(data[0].equals("MOVE")){
-                    int player = Integer.parseInt(data[1]);
-                    int row = Integer.parseInt(data[2]);
-                    int col = Integer.parseInt(data[3]);
-                    controller.recieveMove(player, row, col);
+
+                if (data[0].equals("PLAYER") && data.length == 2) {
+                    try {
+                        int assignedPlayer = Integer.parseInt(data[1]);
+                        System.out.println("You are player " + assignedPlayer);
+                    } catch (NumberFormatException error) {
+                        System.err.println("Invalid player assignment: " + message);
+                    }
                 }
+
+                // Update STATE to include every piece's position and the selected piece, shifts, row offsets, and shared maze.
+                //
+                /*
+                  if (data[0].equals("STATE")) {
+                      int p1row = Integer.parseInt(data[1]);
+                      int p1col = Integer.parseInt(data[2]);
+                      int p2row = Integer.parseInt(data[3]);
+                      int p2col = Integer.parseInt(data[4]);
+                      int player = Integer.parseInt(data[5]);
+                      int moves = Integer.parseInt(data[6]);
+                      int dieA = Integer.parseInt(data[7]);
+                      int dieB = Integer.parseInt(data[8]);
+                 
+                      controller.receiveState(
+                              p1row, p1col, p2row, p2col,
+                              player, moves, dieA, dieB);
+                 
+                      // diceCycle2 also needs a setValues method before use.
+                      dice.setValues(dieA, dieB);
+                      updateTitle(stage, controller);
+                  }
+                 
+                  The old MOVE message also needs a piece index before its
+                  handler can identify which of the four pieces moved.
+                 */
             });
         });
+        controller.setClient(client);
 
         Scene scene = new Scene(root);
         scene.setOnKeyPressed(event -> controller.handleKey(event.getCode()));
         controller.setOnRollDice(() -> {
             rollForTurn(stage, controller);
             root.requestFocus();
+            // sendState(client, controller)
         });
         controller.setOnAction(() -> {
             if (!controller.isGameOver() && controller.isTurnComplete()) {
@@ -40,6 +71,7 @@ public class Main extends Application {
             } else {
                 updateTitle(stage, controller);
             }
+            // sendState(client, controller)
         });
 
         stage.setScene(scene);
@@ -82,6 +114,24 @@ public class Main extends Application {
         }
         
     }
+
+    /*
+    Update one-piece state sender with a full-game snapshot.
+    Keep it as an instance method because dice is an instance field.
+    
+     private void sendState(Client client, BoardController controller) {
+        int[] p1 = controller.getPlayerPosition();
+        int[] p2 = controller.getPlayer2Position();
+     
+        String message = "STATE|"
+                  + p1[0] + "|" + p1[1] + "|"
+                  + p2[0] + "|" + p2[1] + "|"
+                  + controller.getCurrentPlayer() + "|"
+                  + controller.getMovesLeft() + "|"
+                  + dice.getValueA() + "|" + dice.getValueB();
+     
+          client.sendMessage(message);
+     */
 
     private static String face(int value) {
         return diceCycle2.isStar(value) ? "*".repeat(-value) : Integer.toString(value);

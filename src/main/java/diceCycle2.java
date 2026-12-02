@@ -76,6 +76,12 @@ public class diceCycle2 {
         rolled = false;
     }
 
+    public void setValues(int a, int b) {
+        valueA = a;
+        valueB = b;
+        rolled = true;
+    }
+
     private static String faceToString(int value) {
         if (value == STAR) {
             return "*";
