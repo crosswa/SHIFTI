@@ -305,10 +305,6 @@ public class BoardController {
         movesLeft--;
         selectionLocked = true; // locks the home door after the piece has been moved
 
-        // if(client != null) {
-        //     client.sendMove(currentPlayer, newRow, newCol);
-        // }
-
         boolean captured = false;
         if (piece.isWin(currentPlayer)) {
             gameOver = true;

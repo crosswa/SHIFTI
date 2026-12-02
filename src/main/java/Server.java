@@ -48,7 +48,8 @@ public class Server {
                         + s.getRemoteSocketAddress());
                         
 
-                ClientHandler client = new ClientHandler(s);
+                ClientHandler client = new ClientHandler(s, nextClientId);
+                nextClientId++;
 
                 new Thread(client).start();
             }
@@ -78,12 +79,13 @@ public class Server {
     // Handles each connected client separately
     static class ClientHandler implements Runnable {
 
+        private final int playerNumber;
         private Socket s;
         private DataInputStream in;
         private DataOutputStream out;
 
-        public ClientHandler(Socket socket) {
-            s = socket;
+        public ClientHandler(Socket socket, int playerNumber) {
+            this.s = socket;
             this.playerNumber = playerNumber;
         }
 
