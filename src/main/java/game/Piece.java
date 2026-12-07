@@ -34,11 +34,13 @@ public class Piece {
         this.x = row;
         this.y = col;
     }
-
+    
     public static BoardLayout.Door goalFor(int player) {
         return switch (player) {
             case 1 -> BoardLayout.TEAL;
             case 2 -> BoardLayout.RED;
+            case 3 -> BoardLayout.GREEN;
+            case 4 -> BoardLayout.YELLOW;
             default -> throw new IllegalArgumentException("Unknown player: " + player);
         };
     }

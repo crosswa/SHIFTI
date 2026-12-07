@@ -61,13 +61,17 @@ public class Main extends Application {
     }
 
     public void showGame(Modes mode) throws Exception {
+        showGame(mode, 2);
+    }
+
+    public void showGame(Modes mode, int playerCount) throws Exception {
         Stage stage = window;
         FXMLLoader loader = new FXMLLoader(Main.class.getResource("/Board.fxml"));
 
         //new controller selection for different modes
         loader.setControllerFactory(controllerClass -> {
             if (controllerClass == BoardController.class) {
-                return new BoardController(mode);
+                return new BoardController(mode, playerCount);
             }
 
             throw new IllegalArgumentException(

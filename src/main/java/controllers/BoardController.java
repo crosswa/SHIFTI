@@ -41,8 +41,7 @@ public class BoardController {
   
     private int currentPlayer = 1; 
     private int capturingPlayer;
-
-    private static final int players = 2;
+    private final int players;
 
     private final Modes mode;
     private final int playerPieces;
@@ -59,11 +58,21 @@ public class BoardController {
 
     // *** CONSTRUCTORS ***
     public BoardController() {
-        this(Modes.Classic);
+        this(Modes.Classic, 2);
     }
 
     public BoardController(Modes mode) {
+        this(mode, 2);
+    }
+
+    public BoardController(Modes mode, int playerCount) {
+        if (playerCount < 2 || playerCount > 4) {
+            throw new IllegalArgumentException(
+                    "Player count must be between 2 and 4"
+            );
+        }
         this.mode = mode;
+        this.players = playerCount;
         this.playerPieces = mode.getPiecesPerPlayer();
 
         this.pieces = new Piece[players][playerPieces];
@@ -80,7 +89,7 @@ public class BoardController {
         turnBannerAnimation = new SequentialTransition(hold, fade);
         turnBannerAnimation.setOnFinished(event -> turnBanner.setVisible(false));
 
-        boardLayout.createBoard();
+        boardLayout.createBoard(players);
         path = loadImage("path.png");
         water = loadImage("water.png");
 
@@ -144,9 +153,7 @@ public class BoardController {
 
     private void createPieces() {
         for (int player = 0; player < players; player++) {
-            BoardLayout.Door home =
-                player == 0 ? BoardLayout.RED : BoardLayout.TEAL;
-
+            BoardLayout.Door home = BoardLayout.homeFor(player + 1);
             pieces[player][0] = new Piece(home.entranceRow(), home.entranceCol());
 
             int pieceIndex = 1;

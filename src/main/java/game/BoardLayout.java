@@ -65,12 +65,24 @@ public class BoardLayout {
 
     // board randomizer -> uses array lists to store random locations for the stones/water
     public String[] createBoard() {
+        return createBoard(2);
+    }
+
+    public String[] createBoard(int playerCount) {
+        if (playerCount < 2 || playerCount > 4) {
+            throw new IllegalArgumentException("Player count must be between 2 and 4");
+        }
+
         char[][] randomBoard = new char[ROWS][];
         List<Cell> stones = new ArrayList<>();
         List<Cell> water = new ArrayList<>();
 
         for (int row = 0; row < ROWS; row++) {
             randomBoard[row] = DEFAULT[row].toCharArray();
+            // This joins the green/yellow route in the default maze.
+            if (playerCount > 2 && row == 9) {
+                randomBoard[row][4] = 'S';
+            }
             for (int col = 0; col < COLS; col++) {
                 if (isShiftableTile(row, col)) {
                     List<Cell> cells = randomBoard[row][col] == 'S' ? stones : water;
@@ -79,8 +91,8 @@ public class BoardLayout {
             }
         }
 
-        if (!hasOpeningRoute(randomBoard)) {
-            throw new IllegalStateException("DEFAULT needs a route from the red door to the teal door");
+        if (!hasOpeningRoutes(randomBoard, playerCount)) {
+            throw new IllegalStateException("DEFAULT needs an opening route for every active player");
         }
 
         var random = ThreadLocalRandom.current();
@@ -93,7 +105,7 @@ public class BoardLayout {
             randomBoard[stone.row()][stone.col()] = 'W';
             randomBoard[wet.row()][wet.col()] = 'S';
 
-            if (hasOpeningRoute(randomBoard)) {
+            if (hasOpeningRoutes(randomBoard, playerCount)) {
                 stones.set(stoneIndex, wet);
                 water.set(waterIndex, stone);
             } else {
@@ -109,20 +121,28 @@ public class BoardLayout {
         return board.clone();
     }
 
-    // uses a BFS to ensure there is an opening route in the start of the game, to ensure theres no unwinnable games
-    // the route is reversible, so a single search checks both players' opening paths.
-    private boolean hasOpeningRoute(char[][] candidate) {
+    // Check each active player's own start and goal, keeping other doors blocked.
+    private boolean hasOpeningRoutes(char[][] candidate, int playerCount) {
+        for (int player = 1; player <= playerCount; player++) {
+            if (!hasOpeningRoute(candidate, homeFor(player), Piece.goalFor(player))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean hasOpeningRoute(char[][] candidate, Door start, Door goal) {
         boolean[][] visited = new boolean[ROWS][COLS];
         ArrayDeque<Cell> pending = new ArrayDeque<>();
-        pending.add(new Cell(RED.entranceRow(), RED.entranceCol()));
-        visited[RED.entranceRow()][RED.entranceCol()] = true;
+        pending.add(new Cell(start.entranceRow(), start.entranceCol()));
+        visited[start.entranceRow()][start.entranceCol()] = true;
 
         while (!pending.isEmpty()) {
             Cell cell = pending.removeFirst();
             for (int[] direction : NEIGHBORS) {
                 int row = cell.row() + direction[0];
                 int col = cell.col() + direction[1];
-                if (TEAL.isEntrance(row, col)) {
+                if (goal.isEntrance(row, col)) {
                     return true;
                 }
                 if (isShiftableTile(row, col) && !visited[row][col] && candidate[row][col] == 'S') {
@@ -137,6 +157,16 @@ public class BoardLayout {
     public static boolean isPlayable(int row, int col) {
         return row >= FIRST_PLAYABLE_ROW && row <= LAST_PLAYABLE_ROW
                 && col >= 0 && col < COLS;
+    }
+
+    public static Door homeFor(int player) {
+        return switch (player) {
+            case 1 -> RED;
+            case 2 -> TEAL;
+            case 3 -> YELLOW;
+            case 4 -> GREEN;
+            default -> throw new IllegalArgumentException("Unknown player: " + player);
+        };
     }
 
     public static Door doorAt(int row, int col) {
@@ -184,9 +214,8 @@ public class BoardLayout {
         }
         Door destinationDoor = doorAt(row, col);
 
-        //doors will need to be updated with adding multiple players
         if (destinationDoor != null) {
-            Door home = player == 1 ? RED : TEAL;
+            Door home = homeFor(player);
 
             boolean leavingHome =
                     destinationDoor == home
