@@ -1,3 +1,6 @@
+import game.Piece;
+import game.PieceCapture;
+
 public class CapTest {
     private static void check(boolean condition, String name) {
         if (!condition) {
