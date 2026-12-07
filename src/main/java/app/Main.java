@@ -1,8 +1,12 @@
 package app;
 import controllers.BoardController;
 import controllers.ClassicController;
+import controllers.CustomController;
 import controllers.MainMenuController;
+import controllers.ModeController;
+import controllers.OneVOneController;
 import controllers.RulesController;
+import controllers.TimedController;
 import game.Modes;
 import game.diceCycle2;
 import javafx.application.Application;
@@ -27,20 +31,11 @@ public class Main extends Application {
         window.show();
     }
 
-    public void showMainMenu() throws Exception {
+    public void showPage(String file) throws Exception{
+        showMenu(file);
+    }
+    public void showMainMenu() throws Exception{
         showMenu("/MainMenu.fxml");
-    }
-
-    public void showClassicMenu() throws Exception {
-        showMenu("/ClassicSelect.fxml");
-    }
-
-    public void showModeMenu() throws Exception {
-        showMenu("/ModesMenu.fxml");
-    }
-
-    public void showRules() throws Exception {
-        showMenu("/RulesMenu.fxml");
     }
 
     private void showMenu(String resource) throws Exception {
@@ -54,6 +49,14 @@ public class Main extends Application {
             menu.setMain(this);
         } else if (controller instanceof RulesController menu) {
             menu.setMain(this);
+        } else if (controller instanceof ModeController menu) {
+            menu.setMain(this);
+        } else if (controller instanceof OneVOneController menu) {
+            menu.setMain(this);
+        } else if (controller instanceof TimedController menu) {
+            // menu.setMain(this);
+        } else if (controller instanceof CustomController menu) {
+            // menu.setMain(this);
         }
 
         window.setScene(new Scene(root));

@@ -13,17 +13,17 @@ public class MainMenuController {
 
     @FXML
     private void startClassic() throws Exception {
-        main.showClassicMenu();
+        main.showPage("/ClassicSelect.fxml");
     }
 
     @FXML
     private void openModes() throws Exception {
-        main.showModeMenu();
+        main.showPage("/ModesMenu.fxml");
     }
 
     @FXML 
     private void openRules() throws Exception {
-        main.showRules();
+        main.showPage("/RulesMenu.fxml");
     }
 
     @FXML
