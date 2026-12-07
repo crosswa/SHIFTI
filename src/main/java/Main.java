@@ -11,7 +11,29 @@ public class Main extends Application {
 
     @Override
     public void start(Stage stage) throws Exception {
+        String modeName = getParameters()
+        .getNamed()
+        .getOrDefault("mode", "classic");
+
+        Modes mode = Modes.fromArgument(modeName);
         FXMLLoader loader = new FXMLLoader(Main.class.getResource("/Board.fxml"));
+
+        //new controller selection for different modes
+        loader.setControllerFactory(controllerClass -> {
+            if (controllerClass == BoardController.class) {
+                return new BoardController(mode);
+            }
+
+            throw new IllegalArgumentException(
+                    "Unexpected controller: " + controllerClass.getName()
+            );
+        });
+        //timed and shuffle isnt set up yet
+        if (mode == Modes.Timed || mode == Modes.Shuffle) {
+            throw new UnsupportedOperationException(
+                    mode + " is still being implemented");
+        }
+
         Parent root = loader.load();
         BoardController controller = loader.getController();
 
@@ -44,8 +66,7 @@ public class Main extends Application {
                       controller.receiveState(
                               p1row, p1col, p2row, p2col,
                               player, moves, dieA, dieB);
-                 
-                      // diceCycle2 also needs a setValues method before use.
+        
                       dice.setValues(dieA, dieB);
                       updateTitle(stage, controller);
                   }

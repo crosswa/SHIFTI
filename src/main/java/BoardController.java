@@ -32,17 +32,17 @@ public class BoardController {
 
     private Image path;
     private Image water;
-
-    private static final int playerPieces = 4;
-    private static final int players = 2;  
+  
     private int currentPlayer = 1; 
     private int capturingPlayer;
 
-    private final Piece[][] pieces = 
-        new Piece[players][playerPieces];   
+    private static final int players = 2;
 
-    private final ImageView[][] sprites =
-        new ImageView[players][playerPieces]; 
+    private final Modes mode;
+    private final int playerPieces;
+
+    private final Piece[][] pieces;
+    private final ImageView[][] sprites;
 
     private int selectedPieceIndex = -1;
     private boolean selectionLocked = false;
@@ -50,6 +50,19 @@ public class BoardController {
     private int movesLeft;
     private int shiftsLeft;
     private Runnable onAction = () -> {};
+
+    // *** CONSTRUCTORS ***
+    public BoardController() {
+        this(Modes.Clasic);
+    }
+
+    public BoardController(Modes mode) {
+        this.mode = mode;
+        this.playerPieces = mode.getPiecesPerPlayer();
+
+        this.pieces = new Piece[players][playerPieces];
+        this.sprites = new ImageView[players][playerPieces];
+    }
 
     // *** BOARD BUILDING ***
     @FXML
@@ -126,19 +139,18 @@ public class BoardController {
     private void createPieces() {
         for (int player = 0; player < players; player++) {
             BoardLayout.Door home =
-                    player == 0 ? BoardLayout.RED : BoardLayout.TEAL;
+                player == 0 ? BoardLayout.RED : BoardLayout.TEAL;
 
-            pieces[player][0] =
-                    new Piece(home.entranceRow(), home.entranceCol());
+            pieces[player][0] = new Piece(home.entranceRow(), home.entranceCol());
 
             int pieceIndex = 1;
 
             for (int row = home.row(); row < home.row() + BoardLayout.Door.SIZE; row++) {
                 for (int col = home.col(); col < home.col() + BoardLayout.Door.SIZE; col++) {
-                    if (home.isEntrance(row, col)) {
+                    if (home.isEntrance(row, col) || pieceIndex >= playerPieces) {
                         continue;
                     }
-
+                    
                     pieces[player][pieceIndex] = new Piece(row, col);
                     pieceIndex++;
                 }
