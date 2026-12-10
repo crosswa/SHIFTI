@@ -16,6 +16,12 @@ public class ClassicController {
     @FXML
     private ToggleButton fourPlayersButton;
 
+    @FXML
+    private ToggleButton localButton;
+
+    @FXML
+    private ToggleButton onlineButton;
+
     private Main main;
     public void setMain(Main main) {
         this.main = main;
@@ -30,6 +36,20 @@ public class ClassicController {
         fourPlayersButton.setToggleGroup(playerGroup);
 
         twoPlayersButton.setSelected(true);
+
+        ToggleGroup connectionGroup = new ToggleGroup();
+        localButton.setToggleGroup(connectionGroup);
+        onlineButton.setToggleGroup(connectionGroup);
+        localButton.setSelected(true);
+
+        // The current server supports two players.
+        onlineButton.selectedProperty().addListener((observable, oldValue, online) -> {
+            threePlayersButton.setDisable(online);
+            fourPlayersButton.setDisable(online);
+            if (online) {
+                twoPlayersButton.setSelected(true);
+            }
+        });
     }
 
     @FXML
@@ -39,6 +59,10 @@ public class ClassicController {
 
     @FXML
     private void startGame() throws Exception {
+        if (!localButton.isSelected() && !onlineButton.isSelected()) {
+            return;
+        }
+
         int selectedPlayerCount;
 
         if (twoPlayersButton.isSelected()) {
@@ -51,7 +75,7 @@ public class ClassicController {
             return;
         }
 
-        main.showGame(Modes.Classic, selectedPlayerCount);
+        main.showGame(Modes.Classic, selectedPlayerCount, onlineButton.isSelected());
     }
 
 }

@@ -70,6 +70,10 @@ public class Main extends Application {
     }
 
     public void showGame(Modes mode, int playerCount) throws Exception {
+        showGame(mode, playerCount, false);
+    }
+
+    public void showGame(Modes mode, int playerCount, boolean online) throws Exception {
         if (mode == Modes.Timed || mode == Modes.Custom) {
             throw new UnsupportedOperationException(
                     mode + " is still being implemented");
@@ -89,8 +93,6 @@ public class Main extends Application {
 
         Parent root = loader.load();
         BoardController controller = loader.getController();
-
-        boolean online = mode == Modes.OneVOne;
 
         final int[] myPlayer = {online ? 0 : 1};
         final Client[] clientHolder = {null};

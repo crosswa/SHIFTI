@@ -13,7 +13,12 @@ public class OneVOneController {
 
     @FXML
     private void startGame() throws Exception{
-        main.showGame(Modes.OneVOne);
+        main.showGame(Modes.OneVOne, 2, false);
+    }
+
+    @FXML
+    private void startOnlineGame() throws Exception {
+        main.showGame(Modes.OneVOne, 2, true);
     }
 
     @FXML 
