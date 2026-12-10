@@ -1,5 +1,4 @@
 package network;
-
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -13,8 +12,7 @@ public class Server {
 
     private static CopyOnWriteArrayList<ClientHandler> clients =
             new CopyOnWriteArrayList<>();
-
-    private static volatile String latestState;
+    //int numClients = 2;
 
     public Server(String addr, int port) {
 
@@ -31,21 +29,14 @@ public class Server {
             /*
             for(int i = 0; i < 2; i++) {
                 try{
-                    ProcessBuilder pb = new ProcessBuilder(
-                            "java",
-                            "-cp",
-                            System.getProperty("java.class.path"),
-                            "Client");
+                ProcessBuilder pb = new ProcessBuilder(
+                        "java", "-cp", System.getProperty("java.class.path"), "Client");
+                pb.redirectErrorStream(true);
+                pb.inheritIO();
 
-                    pb.redirectErrorStream(true);
-                    pb.inheritIO();
-
-                    Process clientProcess = pb.start();
-
-                } catch (IOException e) {
-                    System.out.println(
-                            "Error starting client process: "
-                                    + e.getMessage());
+                Process clientProcess = pb.start();
+                }catch (IOException e) {
+                    System.out.println("Error starting client process: " + e.getMessage());
                 }
             }
             */
@@ -54,21 +45,11 @@ public class Server {
 
                 Socket s = ss.accept();
 
-                System.out.println(
-                        "New Client accepted: "
-                                + s.getRemoteSocketAddress());
+                System.out.println("New Client accepted: "
+                        + s.getRemoteSocketAddress());
+                        
 
-                if (nextClientId > 2) {
-                    System.out.println(
-                            "Both player slots are already assigned.");
-
-                    s.close();
-                    continue;
-                }
-
-                ClientHandler client =
-                        new ClientHandler(s, nextClientId);
-
+                ClientHandler client = new ClientHandler(s, nextClientId);
                 nextClientId++;
 
                 new Thread(client).start();
@@ -79,23 +60,27 @@ public class Server {
         }
     }
 
-    public static void broadcast(String message) {
-        for (ClientHandler client : clients) {
-            try {
-                client.send(message);
+    public static void broadcast(String message, ClientHandler sender) {
 
-            } catch (IOException e) {
-                System.out.println(
-                        "Could not send message to a client");
+        for (ClientHandler client : clients) {
+
+            if (client != sender) {
+
+                try {
+                    System.out.println("Broadcasting: " + message);
+                    client.send(message);
+
+                } catch (IOException e) {
+                    System.out.println("Could not send message");
+                }
             }
         }
     }
 
-    // Handles each connected client separately.
+    // Handles each connected client separately
     static class ClientHandler implements Runnable {
 
         private final int playerNumber;
-
         private Socket s;
         private DataInputStream in;
         private DataOutputStream out;
@@ -117,11 +102,6 @@ public class Server {
 
                 send("PLAYER|" + playerNumber);
 
-                // A reconnecting second player receives the latest complete game state.
-                if (latestState != null) {
-                    send(latestState);
-                }
-
                 while (true) {
 
                     String m = in.readUTF();
@@ -132,10 +112,7 @@ public class Server {
                         break;
                     }
 
-                    if (m.startsWith("STATE|")) {
-                        latestState = m;
-                        broadcast(m);
-                    }
+                    broadcast(m, this);
                 }
 
             } catch (IOException e) {
@@ -146,17 +123,9 @@ public class Server {
                 clients.remove(this);
 
                 try {
-                    if (in != null) {
-                        in.close();
-                    }
-
-                    if (out != null) {
-                        out.close();
-                    }
-
-                    if (s != null) {
-                        s.close();
-                    }
+                    if (in != null) in.close();
+                    if (out != null) out.close();
+                    if (s != null) s.close();
 
                 } catch (IOException e) {
                     System.out.println(e);
