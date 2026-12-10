@@ -1,4 +1,5 @@
 package controllers;
+
 import game.BoardLayout;
 import game.Modes;
 import game.Piece;
@@ -22,27 +23,33 @@ import network.Client;
 public class BoardController {
 
     private static final int TILE_SIZE = 40;
+
     private final BoardLayout boardLayout = new BoardLayout();
 
     @FXML
     private GridPane boardGrid;
+
     @FXML
     private Label turnBanner;
+
     @FXML
     private Button rollDiceButton;
 
     private SequentialTransition turnBannerAnimation;
 
-    private final ImageView[][] tiles = new ImageView[BoardLayout.ROWS][BoardLayout.COLS];
-    private final Button[][] shiftButtons = new Button[BoardLayout.ROWS][2];
+    private final ImageView[][] tiles =
+            new ImageView[BoardLayout.ROWS][BoardLayout.COLS];
+
+    private final Button[][] shiftButtons =
+            new Button[BoardLayout.ROWS][2];
 
     private Image path;
     private Image water;
-  
-    private int currentPlayer = 1; 
-    private int capturingPlayer;
-    private final int players;
 
+    private int currentPlayer = 1;
+    private int capturingPlayer;
+
+    private final int players;
     private final Modes mode;
     private final int playerPieces;
 
@@ -52,11 +59,14 @@ public class BoardController {
     private int selectedPieceIndex = -1;
     private boolean selectionLocked = false;
     private boolean gameOver;
+
     private int movesLeft;
     private int shiftsLeft;
+
     private Runnable onAction = () -> {};
 
     // *** CONSTRUCTORS ***
+
     public BoardController() {
         this(Modes.Classic, 2);
     }
@@ -68,9 +78,9 @@ public class BoardController {
     public BoardController(Modes mode, int playerCount) {
         if (playerCount < 2 || playerCount > 4) {
             throw new IllegalArgumentException(
-                    "Player count must be between 2 and 4"
-            );
+                    "Player count must be between 2 and 4");
         }
+
         this.mode = mode;
         this.players = playerCount;
         this.playerPieces = mode.getPiecesPerPlayer();
@@ -80,31 +90,47 @@ public class BoardController {
     }
 
     // *** BOARD BUILDING ***
+
     @FXML
     public void initialize() {
-        PauseTransition hold = new PauseTransition(Duration.seconds(2));
-        FadeTransition fade = new FadeTransition(Duration.millis(500), turnBanner);
+        PauseTransition hold =
+                new PauseTransition(Duration.seconds(2));
+
+        FadeTransition fade =
+                new FadeTransition(Duration.millis(500), turnBanner);
+
         fade.setFromValue(1);
         fade.setToValue(0);
-        turnBannerAnimation = new SequentialTransition(hold, fade);
-        turnBannerAnimation.setOnFinished(event -> turnBanner.setVisible(false));
+
+        turnBannerAnimation =
+                new SequentialTransition(hold, fade);
+
+        turnBannerAnimation.setOnFinished(
+                event -> turnBanner.setVisible(false));
 
         boardLayout.createBoard(players);
+
         path = loadImage("path.png");
         water = loadImage("water.png");
 
         createCells();
+
         for (BoardLayout.Door door : BoardLayout.DOORS) {
             addDoor(door);
         }
 
         createPieces();
-        for(int i = 0; i< players ; i++) {
-            int player= i;
+
+        for (int i = 0; i < players; i++) {
+            int player = i;
+
             Image image = loadImage("player" + (player + 1) + ".png");
+
             for (int j = 0; j < playerPieces; j++) {
                 int pc = j;
+
                 ImageView sprite = makeView(image);
+
                 sprite.setMouseTransparent(false);
                 sprite.setPickOnBounds(true);
 
@@ -113,18 +139,22 @@ public class BoardController {
                     event.consume();
                 });
 
-                sprites[player][pc] = sprite;
+                sprites[player][j] = sprite;
                 boardGrid.getChildren().add(sprite);
             }
         }
+
         drawBoard();
     }
 
     private Image loadImage(String filename) {
         var url = getClass().getResource("/images/" + filename);
+
         if (url == null) {
-            throw new IllegalStateException("Missing image: /images/" + filename);
+            throw new IllegalStateException(
+                    "Missing image: /images/" + filename);
         }
+
         return new Image(url.toExternalForm());
     }
 
@@ -134,10 +164,13 @@ public class BoardController {
                 if (BoardLayout.doorAt(row, col) != null) {
                     continue;
                 }
+
                 ImageView tile = makeView(water);
+
                 if (!BoardLayout.isPlayable(row, col)) {
                     tile.setOpacity(0.55);
                 }
+
                 tiles[row][col] = tile;
                 boardGrid.add(tile, col + 1, row);
             }
@@ -145,95 +178,162 @@ public class BoardController {
 
         Image leftArrow = loadImage("shift-left.png");
         Image rightArrow = loadImage("shift-right.png");
-        for (int row = BoardLayout.FIRST_PLAYABLE_ROW; row <= BoardLayout.LAST_PLAYABLE_ROW; row++) {
-            shiftButtons[row][0] = addShiftButton(row, -1, 0, leftArrow);
-            shiftButtons[row][1] = addShiftButton(row, 1, BoardLayout.COLS + 1, rightArrow);
+
+        for (int row = BoardLayout.FIRST_PLAYABLE_ROW;
+             row <= BoardLayout.LAST_PLAYABLE_ROW;
+             row++) {
+
+            shiftButtons[row][0] =
+                    addShiftButton(row, -1, 0, leftArrow);
+
+            shiftButtons[row][1] =
+                    addShiftButton(
+                            row,
+                            1,
+                            BoardLayout.COLS + 1,
+                            rightArrow);
         }
     }
 
     private void createPieces() {
         for (int player = 0; player < players; player++) {
-            BoardLayout.Door home = BoardLayout.homeFor(player + 1);
-            pieces[player][0] = new Piece(home.entranceRow(), home.entranceCol());
+            BoardLayout.Door home =
+                    BoardLayout.homeFor(player + 1);
+
+            pieces[player][0] =
+                    new Piece(home.entranceRow(), home.entranceCol());
 
             int pieceIndex = 1;
 
-            for (int row = home.row(); row < home.row() + BoardLayout.Door.SIZE; row++) {
-                for (int col = home.col(); col < home.col() + BoardLayout.Door.SIZE; col++) {
-                    if (home.isEntrance(row, col) || pieceIndex >= playerPieces) {
+            for (int row = home.row();
+                 row < home.row() + BoardLayout.Door.SIZE;
+                 row++) {
+
+                for (int col = home.col();
+                     col < home.col() + BoardLayout.Door.SIZE;
+                     col++) {
+
+                    if (home.isEntrance(row, col)
+                            || pieceIndex >= playerPieces) {
                         continue;
                     }
-                    
-                    pieces[player][pieceIndex] = new Piece(row, col);
+
+                    pieces[player][pieceIndex] =
+                            new Piece(row, col);
+
                     pieceIndex++;
                 }
             }
         }
     }
 
-    private Button addShiftButton(int row, int direction, int gridCol, Image image) {
+    private Button addShiftButton(
+            int row,
+            int direction,
+            int gridCol,
+            Image image) {
+
         ImageView arrow = makeView(image);
+
         arrow.setFitWidth(TILE_SIZE - 8);
         arrow.setFitHeight(TILE_SIZE - 8);
         arrow.setPreserveRatio(true);
 
         Button button = new Button("", arrow);
+
         button.setPrefSize(TILE_SIZE, TILE_SIZE);
         button.setPadding(Insets.EMPTY);
         button.setStyle("-fx-background-color: transparent;");
         button.setFocusTraversable(false);
-        button.setAccessibleText("Shift row " + row + (direction < 0 ? " left" : " right"));
-        button.setOnAction(event -> requestShift(row, direction));
+
+        button.setAccessibleText(
+                "Shift row " + row
+                        + (direction < 0 ? " left" : " right"));
+
+        button.setOnAction(
+                event -> requestShift(row, direction));
+
         boardGrid.add(button, gridCol, row);
+
         return button;
     }
 
     private ImageView makeView(Image image) {
         ImageView view = new ImageView(image);
+
         view.setFitWidth(TILE_SIZE);
         view.setFitHeight(TILE_SIZE);
         view.setSmooth(false);
         view.setMouseTransparent(true);
+
         return view;
     }
 
     private void addDoor(BoardLayout.Door door) {
         GridPane artwork = new GridPane();
-        artwork.add(makeView(loadImage(door.color() + "TL.png")), 0, 0);
-        artwork.add(makeView(loadImage(door.color() + "TR.png")), 1, 0);
-        artwork.add(makeView(loadImage(door.color() + "BL.png")), 0, 1);
-        artwork.add(makeView(loadImage(door.color() + "BR.png")), 1, 1);
+
+        artwork.add(
+                makeView(loadImage(door.color() + "TL.png")),
+                0, 0);
+
+        artwork.add(
+                makeView(loadImage(door.color() + "TR.png")),
+                1, 0);
+
+        artwork.add(
+                makeView(loadImage(door.color() + "BL.png")),
+                0, 1);
+
+        artwork.add(
+                makeView(loadImage(door.color() + "BR.png")),
+                1, 1);
+
         artwork.setMouseTransparent(true);
-        boardGrid.add(artwork, door.col() + 1, door.row(), BoardLayout.Door.SIZE, BoardLayout.Door.SIZE);
+
+        boardGrid.add(
+                artwork,
+                door.col() + 1,
+                door.row(),
+                BoardLayout.Door.SIZE,
+                BoardLayout.Door.SIZE);
     }
 
     private void drawBoard() {
-        // tiles
+        // Draw the tiles.
         for (int row = 0; row < BoardLayout.ROWS; row++) {
             for (int col = 0; col < BoardLayout.COLS; col++) {
                 if (tiles[row][col] != null) {
-                    tiles[row][col].setImage(boardLayout.tileAt(row, col) == 'S' ? path : water);
+                    tiles[row][col].setImage(
+                            boardLayout.tileAt(row, col) == 'S'
+                                    ? path
+                                    : water);
                 }
             }
         }
-        // sprites
+
+        // Draw the player sprites.
         for (int i = 0; i < players; i++) {
             for (int j = 0; j < playerPieces; j++) {
                 Piece piece = pieces[i][j];
                 ImageView sprite = sprites[i][j];
 
-                GridPane.setConstraints(sprite, piece.getCol() + 1, piece.getRow());
+                GridPane.setConstraints(
+                        sprite,
+                        piece.getCol() + 1,
+                        piece.getRow());
 
-                boolean selected = i == currentPlayer - 1
+                boolean selected =
+                        i == currentPlayer - 1
                                 && j == selectedPieceIndex
                                 && !gameOver;
 
-                // selected sprite is highlighted
                 sprite.setEffect(
-                        selected ? new DropShadow(12, Color.GOLD): null
-                );
+                        selected
+                                ? new DropShadow(12, Color.GOLD)
+                                : null);
             }
         }
+
         updateShiftButtons();
     }
 
@@ -247,6 +347,7 @@ public class BoardController {
         }
 
         selectedPieceIndex = piece;
+
         drawBoard();
 
         // Return keyboard focus after clicking a sprite.
@@ -257,90 +358,126 @@ public class BoardController {
 
     private void updateShiftButtons() {
         boolean show = !gameOver && shiftsLeft > 0;
-        for (int row = BoardLayout.FIRST_PLAYABLE_ROW; row <= BoardLayout.LAST_PLAYABLE_ROW; row++) {
+
+        for (int row = BoardLayout.FIRST_PLAYABLE_ROW;
+             row <= BoardLayout.LAST_PLAYABLE_ROW;
+             row++) {
+
             shiftButtons[row][0].setVisible(show);
             shiftButtons[row][1].setVisible(show);
-            shiftButtons[row][0].setDisable(!show || !canRequestShift(row, -1));
-            shiftButtons[row][1].setDisable(!show || !canRequestShift(row, 1));
+
+            shiftButtons[row][0].setDisable(
+                    !show || !canRequestShift(row, -1));
+
+            shiftButtons[row][1].setDisable(
+                    !show || !canRequestShift(row, 1));
         }
     }
 
     private boolean ridesSlider(Piece piece, int row) {
-        return piece.getRow() == row && boardLayout.isShiftableTile(row, piece.getCol());
+        return piece.getRow() == row
+                && boardLayout.isShiftableTile(row, piece.getCol());
     }
 
     private boolean canRequestShift(int row, int amount) {
         if (!boardLayout.canShift(row, amount)) {
             return false;
         }
+
         for (Piece[] p : pieces) {
             for (Piece piece : p) {
                 if (ridesSlider(piece, row)
                         && !boardLayout.isShiftableTile(
-                                row, piece.getCol() + amount)) {
+                                row,
+                                piece.getCol() + amount)) {
                     return false;
                 }
             }
         }
+
         return true;
     }
 
     private void requestShift(int row, int amount) {
-        if (gameOver || shiftsLeft == 0 || !canRequestShift(row, amount)) {
+        if (gameOver
+                || shiftsLeft == 0
+                || !canRequestShift(row, amount)) {
             return;
         }
 
         boardLayout.shiftSlider(row, amount);
+
         for (Piece[] p : pieces) {
             for (Piece piece : p) {
                 if (ridesSlider(piece, row)) {
-                piece.moveTo(row, piece.getCol() + amount);
+                    piece.moveTo(
+                            row,
+                            piece.getCol() + amount);
                 }
             }
         }
+
         shiftsLeft--;
+
         drawBoard();
+
         onAction.run();
     }
 
     public void handleKey(KeyCode key) {
-        if (gameOver || movesLeft <= 0 || selectedPieceIndex < 0) {
+        if (gameOver
+                || movesLeft <= 0
+                || selectedPieceIndex < 0) {
             return;
         }
-        Piece piece = pieces[currentPlayer - 1][selectedPieceIndex];
+
+        Piece piece =
+                pieces[currentPlayer - 1][selectedPieceIndex];
+
         int newRow = piece.getRow();
         int newCol = piece.getCol();
+
         switch (key) {
             case UP -> newRow--;
             case DOWN -> newRow++;
             case LEFT -> newCol--;
             case RIGHT -> newCol++;
-            default -> { return; }
+            default -> {
+                return;
+            }
         }
+
         if (!boardLayout.canEnter(
-            piece,
-            currentPlayer,
-            pieces[currentPlayer - 1],
-            newRow,
-            newCol)) {
+                piece,
+                currentPlayer,
+                pieces[currentPlayer - 1],
+                newRow,
+                newCol)) {
             return;
         }
 
         piece.moveTo(newRow, newCol);
+
         movesLeft--;
-        selectionLocked = true; // locks the home door after the piece has been moved
+
+        selectionLocked = true;
 
         boolean captured = false;
+
         if (piece.isWin(currentPlayer)) {
             gameOver = true;
         } else {
-            captured = PieceCapture.captureAll(piece, pieces[getOppPlayer() - 1]);
-            if(captured){
+            captured = PieceCapture.captureAll(
+                    piece,
+                    pieces[getOppPlayer() - 1]);
+
+            if (captured) {
                 capturingPlayer = currentPlayer;
             }
         }
 
         drawBoard();
+
         onAction.run();
 
         if (captured) {
@@ -349,7 +486,8 @@ public class BoardController {
     }
 
     public void setOnRollDice(Runnable rollDice) {
-        rollDiceButton.setOnAction(event -> rollDice.run());
+        rollDiceButton.setOnAction(
+                event -> rollDice.run());
     }
 
     public void setRollAvailable(boolean available) {
@@ -374,6 +512,7 @@ public class BoardController {
         if (shiftsLeft > 0) {
             return false;
         }
+
         if (movesLeft == 0) {
             return true;
         }
@@ -384,70 +523,79 @@ public class BoardController {
             return !boardLayout.hasLegalMove(
                     playerPcs[selectedPieceIndex],
                     currentPlayer,
-                    playerPcs
-            );
+                    playerPcs);
         }
 
         for (Piece piece : playerPcs) {
-            if (boardLayout.hasLegalMove(piece, currentPlayer, playerPcs)) {
+            if (boardLayout.hasLegalMove(
+                    piece,
+                    currentPlayer,
+                    playerPcs)) {
                 return false;
             }
         }
+
         return true;
     }
 
     public void advanceTurn() {
         currentPlayer++;
-        
-        if(currentPlayer>players){
-            currentPlayer= 1;
+
+        if (currentPlayer > players) {
+            currentPlayer = 1;
         }
     }
 
     // *** BANNER DISPLAY ***
+
     public void showBanner(String message) {
         turnBannerAnimation.stop();
+
         turnBanner.setText(message);
         turnBanner.setOpacity(1);
         turnBanner.setVisible(true);
+
         turnBannerAnimation.playFromStart();
     }
 
     public void showTurnBanner() {
         showBanner("Player " + currentPlayer + "’s turn");
     }
+
     public void showRoll(String a, String b) {
         showBanner("Roll: " + a + " + " + b);
     }
 
-    public void showSelect (){
+    public void showSelect() {
         showBanner("Select a piece to move.");
     }
 
-    public void showCapture(){
-        showBanner("Player " + capturingPlayer + " captured Player " 
-                + (capturingPlayer == 1 ? 2 : 1) + "'s piece!");
+    public void showCapture() {
+        showBanner(
+                "Player " + capturingPlayer
+                        + " captured Player "
+                        + (capturingPlayer == 1 ? 2 : 1)
+                        + "'s piece!");
 
         if (currentPlayer != capturingPlayer) {
             showTurnBanner();
         }
-            
     }
-    public void showWin()
-    {
+
+    public void showWin() {
         showBanner("Player " + currentPlayer + " escaped!");
     }
 
     // *** HELPERS ***
+
     public int getCurrentPlayer() {
         return currentPlayer;
     }
 
     public int getOppPlayer() {
-        if (currentPlayer==1){
+        if (currentPlayer == 1) {
             return 2;
-        }
-        else {
+        } else {
             return 1;
         }
     }
@@ -464,38 +612,136 @@ public class BoardController {
         return gameOver;
     }
 
-    // ** NETWORKING **
+    // *** NETWORKING ***
 
     private Client client;
+
     public void setClient(Client client) {
         this.client = client;
     }
 
-    public void receiveState(
-        int p1row, int p1col,
-        int p2row, int p2col,
-        int player, int moves,
-        int dieA, int dieB) {
-            for(int i = 0 ; i< players ; i++){   //edited for pieces + dynamically for more players (in future)
-                for(int j = 0; j<playerPieces; j++){
-                    pieces[i][j].moveTo(p1row, p1col);
+    // Creates one complete snapshot so both windows use the same game state.
+    public String createNetworkState(
+            int dieA,
+            int dieB,
+            boolean rolled) {
+
+        StringBuilder message = new StringBuilder("STATE");
+
+        message.append("|").append(currentPlayer)
+                .append("|").append(movesLeft)
+                .append("|").append(shiftsLeft)
+                .append("|").append(dieA)
+                .append("|").append(dieB)
+                .append("|").append(rolled)
+                .append("|").append(gameOver)
+                .append("|").append(selectedPieceIndex)
+                .append("|").append(selectionLocked);
+
+        for (String row : boardLayout.getBoardRows()) {
+            message.append("|").append(row);
+        }
+
+        message.append("|");
+
+        int[] offsets = boardLayout.getShiftOffsets();
+
+        for (int i = 0; i < offsets.length; i++) {
+            if (i > 0) {
+                message.append(",");
+            }
+
+            message.append(offsets[i]);
+        }
+
+        for (int player = 0; player < players; player++) {
+            for (int piece = 0; piece < playerPieces; piece++) {
+                message.append("|")
+                        .append(pieces[player][piece].getRow())
+                        .append("|")
+                        .append(pieces[player][piece].getCol());
+            }
+        }
+
+        return message.toString();
+    }
+
+    // Applies a complete snapshot received from the other player.
+    public void receiveState(String[] data) {
+        int expectedLength =
+                26 + players * playerPieces * 2;
+
+        if (data.length != expectedLength
+                || !"STATE".equals(data[0])) {
+
+            System.err.println(
+                    "Invalid STATE message. Fields: " + data.length);
+
+            return;
+        }
+
+        try {
+            int newPlayer = Integer.parseInt(data[1]);
+            int newMoves = Integer.parseInt(data[2]);
+            int newShifts = Integer.parseInt(data[3]);
+            int newSelectedPiece = Integer.parseInt(data[8]);
+
+            boolean newGameOver =
+                    Boolean.parseBoolean(data[7]);
+
+            boolean newSelectionLocked =
+                    Boolean.parseBoolean(data[9]);
+
+            if (newPlayer < 1
+                    || newPlayer > players
+                    || newMoves < 0
+                    || newShifts < 0
+                    || newSelectedPiece < -1
+                    || newSelectedPiece >= playerPieces) {
+
+                System.err.println("Invalid values in STATE message.");
+                return;
+            }
+
+            String[] rows = new String[BoardLayout.ROWS];
+
+            for (int row = 0; row < BoardLayout.ROWS; row++) {
+                rows[row] = data[10 + row];
+            }
+
+            String[] offsetStrings = data[25].split(",");
+            int[] offsets = new int[offsetStrings.length];
+
+            for (int i = 0; i < offsets.length; i++) {
+                offsets[i] = Integer.parseInt(offsetStrings[i]);
+            }
+
+            boardLayout.setBoardState(rows, offsets);
+
+            int field = 26;
+
+            for (int player = 0; player < players; player++) {
+                for (int piece = 0; piece < playerPieces; piece++) {
+                    int row = Integer.parseInt(data[field++]);
+                    int col = Integer.parseInt(data[field++]);
+
+                    pieces[player][piece].moveTo(row, col);
                 }
             }
 
-        currentPlayer = player;
-        movesLeft = moves;
+            currentPlayer = newPlayer;
+            movesLeft = newMoves;
+            shiftsLeft = newShifts;
+            selectedPieceIndex = newSelectedPiece;
+            selectionLocked = newSelectionLocked;
+            gameOver = newGameOver;
 
-        drawBoard();
-    }
+            drawBoard();
 
-    public void receiveMove(int player, int row, int col) {
-        System.out.println("Recieved move for player " + player + ": " + row + ", " + col);
-        if (player < 1 || player > 2) {
-            return;
+        } catch (RuntimeException error) {
+            System.err.println(
+                    "Could not apply STATE message: "
+                            + error.getMessage());
         }
-        Piece piece = pieces[player - 1][selectedPieceIndex];
-        piece.moveTo(row, col);
-
-        drawBoard();
     }
 }
