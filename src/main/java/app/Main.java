@@ -54,9 +54,9 @@ public class Main extends Application {
         } else if (controller instanceof OneVOneController menu) {
             menu.setMain(this);
         } else if (controller instanceof TimedController menu) {
-            // menu.setMain(this);
+            menu.setMain(this);
         } else if (controller instanceof CustomController menu) {
-            // menu.setMain(this);
+            menu.setMain(this);
         }
 
         window.setScene(new Scene(root));

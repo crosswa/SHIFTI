@@ -4,12 +4,11 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.VBox?>
 
-
 <VBox alignment="CENTER" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="400.0" prefWidth="600.0" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="controllers.TimedController">
    <children>
       <Label text="Timed Match" />
-      <Button mnemonicParsing="false" text="Easy " />
-      <Button layoutX="284.0" layoutY="206.0" mnemonicParsing="false" text="Hard" />
-      <Button layoutX="284.0" layoutY="219.0" mnemonicParsing="false" text="Back" />
+      <Button fx:id="easyTime" mnemonicParsing="false" onAction="#startEasyGame" text="Easy " />
+      <Button fx:id="hardTime" layoutX="284.0" layoutY="206.0" mnemonicParsing="false" onAction="#startHardGame" text="Hard" />
+      <Button fx:id="backButton" layoutX="284.0" layoutY="219.0" mnemonicParsing="false" onAction="#openModesMenu" text="Back" />
    </children>
 </VBox>
