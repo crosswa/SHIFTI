@@ -1,4 +1,5 @@
 package app;
+
 import controllers.BoardController;
 import controllers.ClassicController;
 import controllers.CustomController;
@@ -31,10 +32,11 @@ public class Main extends Application {
         window.show();
     }
 
-    public void showPage(String file) throws Exception{
+    public void showPage(String file) throws Exception {
         showMenu(file);
     }
-    public void showMainMenu() throws Exception{
+
+    public void showMainMenu() throws Exception {
         showMenu("/MainMenu.fxml");
     }
 
@@ -68,162 +70,235 @@ public class Main extends Application {
     }
 
     public void showGame(Modes mode, int playerCount) throws Exception {
+        if (mode == Modes.Timed || mode == Modes.Custom) {
+            throw new UnsupportedOperationException(
+                    mode + " is still being implemented");
+        }
+
         Stage stage = window;
         FXMLLoader loader = new FXMLLoader(Main.class.getResource("/Board.fxml"));
 
-        //new controller selection for different modes
         loader.setControllerFactory(controllerClass -> {
             if (controllerClass == BoardController.class) {
                 return new BoardController(mode, playerCount);
             }
 
             throw new IllegalArgumentException(
-                    "Unexpected controller: " + controllerClass.getName()
-            );
+                    "Unexpected controller: " + controllerClass.getName());
         });
-        //timed and custom isnt set up yet
-        if (mode == Modes.Timed || mode == Modes.Custom) {
-            throw new UnsupportedOperationException(
-                    mode + " is still being implemented");
-        }
 
         Parent root = loader.load();
         BoardController controller = loader.getController();
 
-        Client client = new Client("127.0.0.1", 5000, message -> {
-            Platform.runLater(() -> {
-                String[] data = message.split("\\|");
+        boolean online = mode == Modes.OneVOne;
 
-                if (data[0].equals("PLAYER") && data.length == 2) {
-                    try {
-                        int assignedPlayer = Integer.parseInt(data[1]);
-                        System.out.println("You are player " + assignedPlayer);
-                    } catch (NumberFormatException error) {
-                        System.err.println("Invalid player assignment: " + message);
+        final int[] myPlayer = {online ? 0 : 1};
+        final Client[] clientHolder = {null};
+
+        if (online) {
+            Client client = new Client("127.0.0.1", 5000, message -> {
+                Platform.runLater(() -> {
+                    String[] data = message.split("\\|");
+
+                    if (data[0].equals("PLAYER") && data.length == 2) {
+                        try {
+                            myPlayer[0] = Integer.parseInt(data[1]);
+
+                            System.out.println("You are player " + myPlayer[0]);
+
+                            if (myPlayer[0] == 1) {
+                                sendState(clientHolder[0], controller);
+                            }
+
+                            controller.setRollAvailable(
+                                    myPlayer[0] == controller.getCurrentPlayer()
+                                            && !dice.hasRolled());
+
+                        } catch (NumberFormatException error) {
+                            System.err.println(
+                                    "Invalid player assignment: " + message);
+                        }
+
+                    } else if (data[0].equals("STATE")) {
+                        controller.receiveState(data);
+
+                        boolean rolled = Boolean.parseBoolean(data[6]);
+
+                        if (rolled) {
+                            int dieA = Integer.parseInt(data[4]);
+                            int dieB = Integer.parseInt(data[5]);
+
+                            dice.setValues(dieA, dieB);
+                            controller.showRoll(face(dieA), face(dieB));
+
+                        } else {
+                            dice.reset();
+                        }
+
+                        controller.setRollAvailable(
+                                !rolled
+                                        && myPlayer[0] == controller.getCurrentPlayer());
+
+                        updateTitle(stage, controller);
                     }
-                }
-
-                // Update STATE to include every piece's position and the selected piece, shifts, row offsets, and shared maze.
-                //
-                /*
-                  if (data[0].equals("STATE")) {
-                      int p1row = Integer.parseInt(data[1]);
-                      int p1col = Integer.parseInt(data[2]);
-                      int p2row = Integer.parseInt(data[3]);
-                      int p2col = Integer.parseInt(data[4]);
-                      int player = Integer.parseInt(data[5]);
-                      int moves = Integer.parseInt(data[6]);
-                      int dieA = Integer.parseInt(data[7]);
-                      int dieB = Integer.parseInt(data[8]);
-                 
-                      controller.receiveState(
-                              p1row, p1col, p2row, p2col,
-                              player, moves, dieA, dieB);
-        
-                      dice.setValues(dieA, dieB);
-                      updateTitle(stage, controller);
-                  }
-                 
-                  The old MOVE message also needs a piece index before its
-                  handler can identify which of the four pieces moved.
-                 */
+                });
             });
-        });
-        controller.setClient(client);
+
+            clientHolder[0] = client;
+            controller.setClient(client);
+        }
 
         Scene scene = new Scene(root);
-        scene.setOnKeyPressed(event -> controller.handleKey(event.getCode()));
-        controller.setOnRollDice(() -> {
-            rollForTurn(stage, controller);
-            root.requestFocus();
-            // sendState(client, controller)
+
+        scene.setOnKeyPressed(event -> {
+            if (online && (myPlayer[0] == 0
+                    || myPlayer[0] != controller.getCurrentPlayer())) {
+                return;
+            }
+
+            controller.handleKey(event.getCode());
         });
+
+        controller.setOnRollDice(() -> {
+            if (online && myPlayer[0] != controller.getCurrentPlayer()) {
+                return;
+            }
+
+            rollForTurn(
+                    stage,
+                    controller,
+                    clientHolder[0],
+                    myPlayer[0],
+                    online);
+
+            root.requestFocus();
+        });
+
         controller.setOnAction(() -> {
             if (!controller.isGameOver() && controller.isTurnComplete()) {
                 controller.advanceTurn();
-                prepareTurn(stage, controller);
+                prepareTurn(stage, controller, myPlayer[0], online);
             } else {
                 updateTitle(stage, controller);
             }
-            // sendState(client, controller)
+
+            if (online) {
+                sendState(clientHolder[0], controller);
+            }
         });
 
         stage.setScene(scene);
         stage.sizeToScene();
         stage.setResizable(false);
-        prepareTurn(stage, controller);
+
+        prepareTurn(stage, controller, myPlayer[0], online);
+
         stage.show();
-        root.requestFocus();
+        Platform.runLater(root::requestFocus);
     }
 
-    private void prepareTurn(Stage stage, BoardController controller) {
+    private void prepareTurn(
+            Stage stage,
+            BoardController controller,
+            int myPlayer,
+            boolean online) {
+
         dice.reset();
+
         controller.beginTurn(0, 0);
-        controller.setRollAvailable(true);
+
+        controller.setRollAvailable(
+                !online || myPlayer == controller.getCurrentPlayer());
+
         controller.showTurnBanner();
+
         updateTitle(stage, controller);
     }
 
-    private void rollForTurn(Stage stage, BoardController controller) {
-        if (dice.hasRolled() || controller.isGameOver()) {
+    private void rollForTurn(
+            Stage stage,
+            BoardController controller,
+            Client client,
+            int myPlayer,
+            boolean online) {
+
+        if ((online && myPlayer != controller.getCurrentPlayer())
+                || dice.hasRolled()
+                || controller.isGameOver()) {
             return;
         }
 
         dice.roll();
+
         controller.setRollAvailable(false);
+
         int a = dice.getValueA();
         int b = dice.getValueB();
+
         controller.showRoll(face(a), face(b));
+
         if (dice.bothStars()) {
             int skippedPlayer = controller.getCurrentPlayer();
+
             controller.advanceTurn();
-            prepareTurn(stage, controller);
-            controller.showBanner("Player " + skippedPlayer + " rolled double stars! Turn skipped!");
-            return;
-        }
-        int moves = Math.max(0, a) + Math.max(0, b);
-        int shifts = Math.max(0, -a) + Math.max(0, -b);
-        controller.beginTurn(moves, shifts);
-        if (!controller.isTurnComplete()) {
+
+            prepareTurn(stage, controller, myPlayer, online);
+
+            controller.showBanner(
+                    "Player " + skippedPlayer
+                            + " rolled double stars! Turn skipped!");
+
+        } else {
+            int moves = Math.max(0, a) + Math.max(0, b);
+            int shifts = Math.max(0, -a) + Math.max(0, -b);
+
+            controller.beginTurn(moves, shifts);
+
             updateTitle(stage, controller);
         }
-        
+
+        if (online) {
+            sendState(client, controller);
+        }
     }
 
-    /*
-    Update one-piece state sender with a full-game snapshot.
-    Keep it as an instance method because dice is an instance field.
-    
-     private void sendState(Client client, BoardController controller) {
-        int[] p1 = controller.getPlayerPosition();
-        int[] p2 = controller.getPlayer2Position();
-     
-        String message = "STATE|"
-                  + p1[0] + "|" + p1[1] + "|"
-                  + p2[0] + "|" + p2[1] + "|"
-                  + controller.getCurrentPlayer() + "|"
-                  + controller.getMovesLeft() + "|"
-                  + dice.getValueA() + "|" + dice.getValueB();
-     
-          client.sendMessage(message);
-     */
+    private void sendState(Client client, BoardController controller) {
+        if (client == null) {
+            return;
+        }
+
+        client.sendMessage(controller.createNetworkState(
+                dice.getValueA(),
+                dice.getValueB(),
+                dice.hasRolled()));
+    }
 
     private static String face(int value) {
-        return diceCycle2.isStar(value) ? "*".repeat(-value) : Integer.toString(value);
+        return diceCycle2.isStar(value)
+                ? "*".repeat(-value)
+                : Integer.toString(value);
     }
 
     private void updateTitle(Stage stage, BoardController controller) {
-        String title = "Minotaur's Maze - Player " + controller.getCurrentPlayer();
+        String title = "Minotaur's Maze - Player "
+                + controller.getCurrentPlayer();
+
         if (controller.isGameOver()) {
             controller.showWin();
             stage.setTitle(title + " wins!");
+
         } else if (!dice.hasRolled()) {
             stage.setTitle(title + "'s turn | Roll the dice");
+
         } else {
             stage.setTitle(title + "'s turn | Rolled "
-                    + face(dice.getValueA()) + " + " + face(dice.getValueB())
-                    + " | Moves left: " + controller.getMovesLeft()
-                    + " | Shifts left: " + controller.getShiftsLeft());
+                    + face(dice.getValueA())
+                    + " + "
+                    + face(dice.getValueB())
+                    + " | Moves left: "
+                    + controller.getMovesLeft()
+                    + " | Shifts left: "
+                    + controller.getShiftsLeft());
         }
     }
 
