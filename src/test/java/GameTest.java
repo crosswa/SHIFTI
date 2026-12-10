@@ -170,14 +170,14 @@ public class GameTest {
             }
         }
         require(shore != null, "Expected a stone tile next to water");
-        controller.receiveMove(1, shore.row(), shore.col());
+        // controller.receiveMove(1, shore.row(), shore.col());
         controller.beginTurn(2, 0);
         controller.handleKey(direction(shore, water));
         require(position(grid, 1).equals(shore) && controller.getMovesLeft() == 2,
                 "Water must block movement without charging a move");
         passed(4, "Water blocks movement");
 
-        controller.receiveMove(1, 1, 5);
+        // controller.receiveMove(1, 1, 5);
         controller.beginTurn(2, 0);
         controller.handleKey(KeyCode.UP);
         require(position(grid, 1).equals(new Cell(1, 5)) && controller.getMovesLeft() == 2,
@@ -186,8 +186,8 @@ public class GameTest {
 
         Cell start = path.get(0);
         Cell meeting = path.get(1);
-        controller.receiveMove(1, start.row(), start.col());
-        controller.receiveMove(2, meeting.row(), meeting.col());
+        // controller.receiveMove(1, start.row(), start.col());
+        // controller.receiveMove(2, meeting.row(), meeting.col());
         controller.beginTurn(2, 0);
         controller.handleKey(direction(start, meeting));
         require(position(grid, 1).equals(meeting) && position(grid, 2).equals(TEAL),

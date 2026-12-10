@@ -464,38 +464,136 @@ public class BoardController {
         return gameOver;
     }
 
-    // ** NETWORKING **
+    // *** NETWORKING ***
 
     private Client client;
+
     public void setClient(Client client) {
         this.client = client;
     }
 
-    public void receiveState(
-        int p1row, int p1col,
-        int p2row, int p2col,
-        int player, int moves,
-        int dieA, int dieB) {
-            for(int i = 0 ; i< players ; i++){   //edited for pieces + dynamically for more players (in future)
-                for(int j = 0; j<playerPieces; j++){
-                    pieces[i][j].moveTo(p1row, p1col);
+    // Creates one complete snapshot so both windows use the same game state.
+    public String createNetworkState(
+        int dieA,
+        int dieB,
+        boolean rolled) {
+
+        StringBuilder message = new StringBuilder("STATE");
+
+        message.append("|").append(currentPlayer)
+                .append("|").append(movesLeft)
+                .append("|").append(shiftsLeft)
+                .append("|").append(dieA)
+                .append("|").append(dieB)
+                .append("|").append(rolled)
+                .append("|").append(gameOver)
+                .append("|").append(selectedPieceIndex)
+                .append("|").append(selectionLocked);
+
+        for (String row : boardLayout.getBoardRows()) {
+            message.append("|").append(row);
+        }
+
+        message.append("|");
+
+        int[] offsets = boardLayout.getShiftOffsets();
+
+        for (int i = 0; i < offsets.length; i++) {
+            if (i > 0) {
+                message.append(",");
+            }
+
+            message.append(offsets[i]);
+        }
+
+        for (int player = 0; player < players; player++) {
+            for (int piece = 0; piece < playerPieces; piece++) {
+                message.append("|")
+                        .append(pieces[player][piece].getRow())
+                        .append("|")
+                        .append(pieces[player][piece].getCol());
+            }
+        }
+
+        return message.toString();
+    }
+
+    // Applies a complete snapshot received from the other player.
+    public void receiveState(String[] data) {
+        int expectedLength =
+                26 + players * playerPieces * 2;
+
+        if (data.length != expectedLength
+                || !"STATE".equals(data[0])) {
+
+            System.err.println(
+                    "Invalid STATE message. Fields: " + data.length);
+
+            return;
+        }
+
+        try {
+            int newPlayer = Integer.parseInt(data[1]);
+            int newMoves = Integer.parseInt(data[2]);
+            int newShifts = Integer.parseInt(data[3]);
+            int newSelectedPiece = Integer.parseInt(data[8]);
+
+            boolean newGameOver =
+                    Boolean.parseBoolean(data[7]);
+
+            boolean newSelectionLocked =
+                    Boolean.parseBoolean(data[9]);
+
+            if (newPlayer < 1
+                    || newPlayer > players
+                    || newMoves < 0
+                    || newShifts < 0
+                    || newSelectedPiece < -1
+                    || newSelectedPiece >= playerPieces) {
+
+                System.err.println("Invalid values in STATE message.");
+                return;
+            }
+
+            String[] rows = new String[BoardLayout.ROWS];
+
+            for (int row = 0; row < BoardLayout.ROWS; row++) {
+                rows[row] = data[10 + row];
+            }
+
+            String[] offsetStrings = data[25].split(",");
+            int[] offsets = new int[offsetStrings.length];
+
+            for (int i = 0; i < offsets.length; i++) {
+                offsets[i] = Integer.parseInt(offsetStrings[i]);
+            }
+
+            boardLayout.setBoardState(rows, offsets);
+
+            int field = 26;
+
+            for (int player = 0; player < players; player++) {
+                for (int piece = 0; piece < playerPieces; piece++) {
+                    int row = Integer.parseInt(data[field++]);
+                    int col = Integer.parseInt(data[field++]);
+
+                    pieces[player][piece].moveTo(row, col);
                 }
             }
 
-        currentPlayer = player;
-        movesLeft = moves;
+            currentPlayer = newPlayer;
+            movesLeft = newMoves;
+            shiftsLeft = newShifts;
+            selectedPieceIndex = newSelectedPiece;
+            selectionLocked = newSelectionLocked;
+            gameOver = newGameOver;
 
-        drawBoard();
-    }
+            drawBoard();
 
-    public void receiveMove(int player, int row, int col) {
-        System.out.println("Recieved move for player " + player + ": " + row + ", " + col);
-        if (player < 1 || player > 2) {
-            return;
+        } catch (RuntimeException error) {
+            System.err.println(
+                    "Could not apply STATE message: "
+                            + error.getMessage());
         }
-        Piece piece = pieces[player - 1][selectedPieceIndex];
-        piece.moveTo(row, col);
-
-        drawBoard();
     }
 }

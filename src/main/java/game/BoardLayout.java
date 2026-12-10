@@ -201,6 +201,42 @@ public class BoardLayout {
         return boardShift.shiftSlider(BoardShift.sliderForRow(row), amount);
     }
 
+    // Send the unshifted rows; the receiver applies slider offsets separately.
+    public String[] getBoardRows() {
+        return board.clone();
+    }
+
+    public void setBoardState(String[] rows, int[] offsets) {
+        if (rows == null || rows.length != ROWS) {
+            throw new IllegalArgumentException("Board must have " + ROWS + " rows");
+        }
+
+        String[] newBoard = rows.clone();
+        for (int row = 0; row < ROWS; row++) {
+            if (newBoard[row] == null || newBoard[row].length() != COLS) {
+                throw new IllegalArgumentException(
+                        "Board row " + row + " must have " + COLS + " columns");
+            }
+
+            for (int col = 0; col < COLS; col++) {
+                char tile = newBoard[row].charAt(col);
+                if (tile != 'S' && tile != 'W') {
+                    throw new IllegalArgumentException(
+                            "Invalid tile at row " + row + ", column " + col);
+                }
+            }
+        }
+
+        // setOffsets validates every offset before changing any slider.
+        boardShift.setOffsets(offsets);
+        board = newBoard;
+    }
+
+    public int[] getShiftOffsets() {
+        int[] offsets = boardShift.getOffsets();
+        return offsets;
+    }
+
     public boolean canEnter(Piece mover, int player, Piece[] playerPieces, int row, int col) {
         if (!isPlayable(row, col)) {
             return false;
