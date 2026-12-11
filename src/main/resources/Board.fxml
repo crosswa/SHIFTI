@@ -14,7 +14,7 @@
 
 <StackPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="700.0" prefWidth="700.0" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="controllers.BoardController">
    <children>
-      <BorderPane prefHeight="700" prefWidth="700">
+      <BorderPane fx:id="gameContent" prefHeight="700" prefWidth="700">
          <center>
             <StackPane>
                <children>
@@ -62,15 +62,21 @@
             </HBox>
          </bottom>
       </BorderPane>
-      <StackPane fx:id="gameOverScreen" prefHeight="150.0" prefWidth="200.0" visible="false">
+      <StackPane fx:id="gameOverScreen" managed="false" visible="false"
+                 style="-fx-background-color: rgba(0, 0, 0, 0.55);">
          <children>
-            <VBox alignment="CENTER" prefHeight="200.0" prefWidth="100.0">
+            <VBox alignment="CENTER" maxHeight="-Infinity" maxWidth="320.0" spacing="12.0"
+                  style="-fx-background-color: #fffdf5; -fx-background-radius: 12;">
+               <padding>
+                  <Insets top="24" right="20" bottom="24" left="20" />
+               </padding>
                <children>
-                  <Label text="win/lose" />
-                  <Label text="Player _ escaped the maze!" />
-                  <Button mnemonicParsing="false" text="Try Again" />
-                  <Button layoutX="10.0" layoutY="44.0" mnemonicParsing="false" text="Main Menu" />
-                  <Button layoutX="10.0" layoutY="70.0" mnemonicParsing="false" text="Exit Game" />
+                  <Label fx:id="gameOverTitle" text="Player won!"
+                         style="-fx-font-size: 24; -fx-font-weight: bold;" />
+                  <Label fx:id="gameOverMessage" text="Player _ escaped the maze!" />
+                  <Button fx:id="tryAgainButton" mnemonicParsing="false" onAction="#tryAgain" text="Try Again" />
+                  <Button fx:id="mainMenuButton" mnemonicParsing="false" onAction="#openMainMenu" text="Main Menu" />
+                  <Button fx:id="exitGameButton" mnemonicParsing="false" onAction="#exitGame" text="Exit Game" />
                </children>
             </VBox>
          </children>

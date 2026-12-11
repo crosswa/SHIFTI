@@ -69,6 +69,16 @@ public class Client {
         }
     }
 
+    public void close() {
+        try {
+            if (s != null) {
+                s.close();
+            }
+        } catch (IOException error) {
+            System.err.println("Could not close connection: " + error.getMessage());
+        }
+    }
+
     public static void main(String[] args) {
         javafx.application.Application.launch(Main.class, args);
     }

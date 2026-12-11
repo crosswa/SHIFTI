@@ -29,6 +29,8 @@ public class Main extends Application {
     private int timedTurnSeconds;
     private int timerPlayer;
     private Client activeClient;
+    private BoardController activeController;
+    private GameSettings activeSettings;
     private final diceCycle2 dice = new diceCycle2();
 
     @Override
@@ -37,6 +39,8 @@ public class Main extends Application {
         window.setOnHidden(event -> {
             bot.stop();
             turnTimer.stop();
+            activeController = null;
+            closeClient();
         });
         window.setTitle("Minotaur's Maze");
         window.setResizable(false);
@@ -75,6 +79,8 @@ public class Main extends Application {
 
         bot.stop();
         turnTimer.stop();
+        activeController = null;
+        closeClient();
         window.setScene(new Scene(root));
         window.sizeToScene();
     }
@@ -119,6 +125,10 @@ public class Main extends Application {
 
         Parent root = loader.load();
         BoardController controller = loader.getController();
+        closeClient();
+        activeController = controller;
+        activeSettings = settings;
+        controller.setMain(this);
         bot.activate(controller);
         turnTimer.stop();
         timerPlayer = 0;
@@ -131,6 +141,9 @@ public class Main extends Application {
         if (online) {
             Client client = new Client("127.0.0.1", 5000, message -> {
                 Platform.runLater(() -> {
+                    if (activeController != controller) {
+                        return;
+                    }
                     String[] data = message.split("\\|");
 
                     if (data[0].equals("PLAYER") && data.length == 2) {
@@ -242,6 +255,28 @@ public class Main extends Application {
 
         stage.show();
         Platform.runLater(root::requestFocus);
+    }
+
+    public void restartGame() {
+        if (activeController == null || !activeController.isGameOver()) {
+            return;
+        }
+
+        turnTimer.stop();
+        activeController.resetGame();
+        prepareTurn(window, activeController,
+                activeController.getLocalPlayer(), activeSettings.online());
+        if (activeSettings.online()) {
+            sendState(activeClient, activeController);
+        }
+        window.getScene().getRoot().requestFocus();
+    }
+
+    private void closeClient() {
+        if (activeClient != null) {
+            activeClient.close();
+            activeClient = null;
+        }
     }
 
     private void prepareTurn(

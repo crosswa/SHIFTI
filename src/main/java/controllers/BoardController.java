@@ -1,10 +1,12 @@
 package controllers;
+import app.Main;
 import game.BoardLayout;
 import game.GameSettings;
 import game.BotPlayer;
 import game.Modes;
 import game.Piece;
 import game.PieceCapture;
+import javafx.application.Platform;
 import javafx.animation.FadeTransition;
 import javafx.animation.PauseTransition;
 import javafx.animation.SequentialTransition;
@@ -17,6 +19,8 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
 import network.Client;
@@ -32,6 +36,16 @@ public class BoardController {
     private Label turnBanner;
     @FXML
     private Label turnTimerLabel;
+    @FXML
+    private BorderPane gameContent;
+    @FXML
+    private StackPane gameOverScreen;
+    @FXML
+    private Label gameOverTitle;
+    @FXML
+    private Label gameOverMessage;
+
+    private Main main;
     @FXML
     private Button rollDiceButton;
 
@@ -243,6 +257,12 @@ public class BoardController {
             }
         }
         updateShiftButtons();
+        gameContent.setDisable(gameOver);
+        gameOverScreen.setVisible(gameOver);
+        gameOverScreen.setManaged(gameOver);
+        if (gameOver) {
+            showWin();
+        }
     }
 
     private void selectPiece(int player, int piece) {
@@ -507,9 +527,57 @@ public class BoardController {
         }
             
     }
-    public void showWin()
-    {
-        showBanner("Player " + currentPlayer + " escaped!");
+    public void showWin() {
+        turnBannerAnimation.stop();
+        turnBanner.setVisible(false);
+        showTurnSeconds(-1);
+        rollDiceButton.setDisable(true);
+
+        String result = "Player " + currentPlayer + " won!";
+        if (settings.online() && localPlayer > 0) {
+            result = localPlayer == currentPlayer ? "You won!" : "You lost!";
+        } else if (settings.usesBot()) {
+            result = currentPlayer == 1 ? "You won!" : "You lost!";
+        }
+
+        gameOverTitle.setText(result);
+        gameOverMessage.setText("Player " + currentPlayer + " escaped the maze!");
+        gameContent.setDisable(true);
+        gameOverScreen.setManaged(true);
+        gameOverScreen.setVisible(true);
+        gameOverScreen.toFront();
+    }
+
+    public void setMain(Main main) {
+        this.main = main;
+    }
+
+    @FXML
+    private void tryAgain() {
+        main.restartGame();
+    }
+
+    @FXML
+    private void openMainMenu() throws Exception {
+        main.showMainMenu();
+    }
+
+    @FXML
+    private void exitGame() {
+        Platform.exit();
+    }
+
+    public int getLocalPlayer() {
+        return localPlayer;
+    }
+
+    public void resetGame() {
+        boardLayout.createBoard(players, settings.randomizeBoard());
+        createPieces();
+        currentPlayer = 1;
+        capturingPlayer = 0;
+        gameOver = false;
+        beginTurn(0, 0);
     }
 
     // *** HELPERS ***
