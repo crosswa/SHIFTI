@@ -57,24 +57,30 @@
                         </Pane>
                      </graphic>
                   </Button>
-                  <Label fx:id="turnTimerLabel" managed="false" visible="false" text="Time left: 60s" />
+                  <Label fx:id="turnTimerLabel" managed="false" text="Time left: 60s" visible="false" />
                </children>
             </HBox>
          </bottom>
       </BorderPane>
-      <StackPane fx:id="gameOverScreen" managed="false" visible="false"
-                 style="-fx-background-color: rgba(0, 0, 0, 0.55);">
+      <StackPane fx:id="gameOverScreen" managed="false" style="-fx-background-color: rgba(0, 0, 0, 0.55);" visible="false">
          <children>
-            <VBox alignment="CENTER" maxHeight="-Infinity" maxWidth="320.0" spacing="12.0"
-                  style="-fx-background-color: #fffdf5; -fx-background-radius: 12;">
+            <VBox alignment="CENTER" maxHeight="-Infinity" maxWidth="320.0" spacing="12.0" style="-fx-background-color: #fffdf5; -fx-background-radius: 12;">
                <padding>
-                  <Insets top="24" right="20" bottom="24" left="20" />
+                  <Insets bottom="24" left="20" right="20" top="24" />
                </padding>
                <children>
-                  <Label fx:id="gameOverTitle" text="Player won!"
-                         style="-fx-font-size: 24; -fx-font-weight: bold;" />
-                  <Label fx:id="gameOverMessage" text="Player _ escaped the maze!" />
-                  <Button fx:id="tryAgainButton" mnemonicParsing="false" onAction="#tryAgain" text="Try Again" />
+                  <Label fx:id="gameOverTitle" style="-fx-font-size: 24; -fx-font-weight: bold;" text="Player won!">
+                     <font>
+                        <Font name="Coolvetica Italic" size="13.0" />
+                     </font></Label>
+                  <Label fx:id="gameOverMessage" text="Player _ escaped the maze!">
+                     <font>
+                        <Font name="Coolvetica Regular" size="13.0" />
+                     </font></Label>
+                  <Button fx:id="tryAgainButton" mnemonicParsing="false" onAction="#tryAgain" text="Try Again">
+                     <font>
+                        <Font name="DIN Alternate Bold" size="13.0" />
+                     </font></Button>
                   <Button fx:id="mainMenuButton" mnemonicParsing="false" onAction="#openMainMenu" text="Main Menu" />
                   <Button fx:id="exitGameButton" mnemonicParsing="false" onAction="#exitGame" text="Exit Game" />
                </children>
