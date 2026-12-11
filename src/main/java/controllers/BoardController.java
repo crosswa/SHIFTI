@@ -1,5 +1,6 @@
 package controllers;
 import game.BoardLayout;
+import game.BotPlayer;
 import game.Modes;
 import game.Piece;
 import game.PieceCapture;
@@ -43,6 +44,7 @@ public class BoardController {
     private int capturingPlayer;
     private final int players;
 
+    private final BotPlayer bot = new BotPlayer();
     private final Modes mode;
     private final int playerPieces;
 
@@ -183,7 +185,11 @@ public class BoardController {
         button.setStyle("-fx-background-color: transparent;");
         button.setFocusTraversable(false);
         button.setAccessibleText("Shift row " + row + (direction < 0 ? " left" : " right"));
-        button.setOnAction(event -> requestShift(row, direction));
+        button.setOnAction(event -> {
+            if (!isBotTurn()) {
+                requestShift(row, direction);
+            }
+        });
         boardGrid.add(button, gridCol, row);
         return button;
     }
@@ -238,7 +244,7 @@ public class BoardController {
     }
 
     private void selectPiece(int player, int piece) {
-        if (gameOver || movesLeft <= 0 || selectionLocked) {
+        if (isBotTurn() || gameOver || movesLeft <= 0 || selectionLocked) {
             return;
         }
 
@@ -260,8 +266,8 @@ public class BoardController {
         for (int row = BoardLayout.FIRST_PLAYABLE_ROW; row <= BoardLayout.LAST_PLAYABLE_ROW; row++) {
             shiftButtons[row][0].setVisible(show);
             shiftButtons[row][1].setVisible(show);
-            shiftButtons[row][0].setDisable(!show || !canRequestShift(row, -1));
-            shiftButtons[row][1].setDisable(!show || !canRequestShift(row, 1));
+            shiftButtons[row][0].setDisable(!show || isBotTurn() || !canRequestShift(row, -1));
+            shiftButtons[row][1].setDisable(!show || isBotTurn() || !canRequestShift(row, 1));
         }
     }
 
@@ -304,19 +310,28 @@ public class BoardController {
     }
 
     public void handleKey(KeyCode key) {
+        if (isBotTurn()) {
+            return;
+        }
+        int rowChange = 0;
+        int colChange = 0;
+        switch (key) {
+            case UP -> rowChange--;
+            case DOWN -> rowChange++;
+            case LEFT -> colChange--;
+            case RIGHT -> colChange++;
+            default -> { return; }
+        }
+        moveSelectedPiece(rowChange, colChange);
+    }
+
+    private void moveSelectedPiece(int rowChange, int colChange) {
         if (gameOver || movesLeft <= 0 || selectedPieceIndex < 0) {
             return;
         }
         Piece piece = pieces[currentPlayer - 1][selectedPieceIndex];
-        int newRow = piece.getRow();
-        int newCol = piece.getCol();
-        switch (key) {
-            case UP -> newRow--;
-            case DOWN -> newRow++;
-            case LEFT -> newCol--;
-            case RIGHT -> newCol++;
-            default -> { return; }
-        }
+        int newRow = piece.getRow() + rowChange;
+        int newCol = piece.getCol() + colChange;
         if (!boardLayout.canEnter(
             piece,
             currentPlayer,
@@ -348,12 +363,45 @@ public class BoardController {
         }
     }
 
+    public boolean isBotTurn() {
+        return mode.usesBot() && currentPlayer == 2;
+    }
+
+    // Apply one action through the same rules used by human input.
+    public void playBotAction() {
+        if (!isBotTurn() || gameOver) {
+            return;
+        }
+
+        if (movesLeft > 0) {
+            selectedPieceIndex = 0;
+            BotPlayer.Move move = bot.chooseMove(
+                    boardLayout, pieces[1][0], 2, pieces[1]);
+            if (move != null) {
+                moveSelectedPiece(move.rowChange(), move.colChange());
+                return;
+            }
+        }
+
+        if (shiftsLeft > 0) {
+            BotPlayer.Shift shift = bot.chooseShift(this::canRequestShift);
+            if (shift != null) {
+                requestShift(shift.row(), shift.amount());
+                return;
+            }
+        }
+
+        // Neither budget has an available action, so pass the blocked turn.
+        beginTurn(0, 0);
+        onAction.run();
+    }
+
     public void setOnRollDice(Runnable rollDice) {
         rollDiceButton.setOnAction(event -> rollDice.run());
     }
 
     public void setRollAvailable(boolean available) {
-        rollDiceButton.setDisable(!available);
+        rollDiceButton.setDisable(!available || isBotTurn());
     }
 
     public void setOnAction(Runnable onAction) {

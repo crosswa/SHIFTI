@@ -9,6 +9,7 @@ import controllers.OneVOneController;
 import controllers.RulesController;
 import controllers.TimedController;
 import game.Modes;
+import game.BotPlayer;
 import game.diceCycle2;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -21,11 +22,13 @@ import network.Client;
 public class Main extends Application {
 
     private Stage window;
+    private final BotPlayer bot = new BotPlayer();
     private final diceCycle2 dice = new diceCycle2();
 
     @Override
     public void start(Stage stage) throws Exception {
         window = stage;
+        window.setOnHidden(event -> bot.stop());
         window.setTitle("Minotaur's Maze");
         window.setResizable(false);
         showMainMenu();
@@ -61,6 +64,7 @@ public class Main extends Application {
             menu.setMain(this);
         }
 
+        bot.stop();
         window.setScene(new Scene(root));
         window.sizeToScene();
     }
@@ -74,9 +78,13 @@ public class Main extends Application {
     }
 
     public void showGame(Modes mode, int playerCount, boolean online) throws Exception {
-        if (mode == Modes.Timed || mode == Modes.Custom) {
+        if (mode == Modes.Custom) {
             throw new UnsupportedOperationException(
                     mode + " is still being implemented");
+        }
+
+        if (mode.usesBot() && (online || playerCount != 2)) {
+            throw new IllegalArgumentException("Bot games use two local players");
         }
 
         Stage stage = window;
@@ -93,6 +101,7 @@ public class Main extends Application {
 
         Parent root = loader.load();
         BoardController controller = loader.getController();
+        bot.activate(controller);
 
         final int[] myPlayer = {online ? 0 : 1};
         final Client[] clientHolder = {null};
@@ -153,6 +162,9 @@ public class Main extends Application {
         Scene scene = new Scene(root);
 
         scene.setOnKeyPressed(event -> {
+            if (controller.isBotTurn()) {
+                return;
+            }
             if (online && (myPlayer[0] == 0
                     || myPlayer[0] != controller.getCurrentPlayer())) {
                 return;
@@ -162,6 +174,9 @@ public class Main extends Application {
         });
 
         controller.setOnRollDice(() -> {
+            if (controller.isBotTurn()) {
+                return;
+            }
             if (online && myPlayer[0] != controller.getCurrentPlayer()) {
                 return;
             }
@@ -187,6 +202,8 @@ public class Main extends Application {
             if (online) {
                 sendState(clientHolder[0], controller);
             }
+            bot.schedule(controller, dice::hasRolled,
+                    () -> rollForTurn(stage, controller, null, myPlayer[0], online));
         });
 
         stage.setScene(scene);
@@ -215,6 +232,8 @@ public class Main extends Application {
         controller.showTurnBanner();
 
         updateTitle(stage, controller);
+        bot.schedule(controller, dice::hasRolled,
+                () -> rollForTurn(stage, controller, null, myPlayer, online));
     }
 
     private void rollForTurn(
@@ -256,12 +275,19 @@ public class Main extends Application {
 
             controller.beginTurn(moves, shifts);
 
-            updateTitle(stage, controller);
+            if (controller.isTurnComplete()) {
+                controller.advanceTurn();
+                prepareTurn(stage, controller, myPlayer, online);
+            } else {
+                updateTitle(stage, controller);
+            }
         }
 
         if (online) {
             sendState(client, controller);
         }
+        bot.schedule(controller, dice::hasRolled,
+                () -> rollForTurn(stage, controller, null, myPlayer, online));
     }
 
     private void sendState(Client client, BoardController controller) {
