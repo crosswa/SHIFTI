@@ -69,6 +69,10 @@ public class BoardLayout {
     }
 
     public String[] createBoard(int playerCount) {
+        return createBoard(playerCount, true);
+    }
+
+    public String[] createBoard(int playerCount, boolean randomize) {
         if (playerCount < 2 || playerCount > 4) {
             throw new IllegalArgumentException("Player count must be between 2 and 4");
         }
@@ -96,7 +100,8 @@ public class BoardLayout {
         }
 
         var random = ThreadLocalRandom.current();
-        for (int attempt = 0; attempt < RANDOM_SWAP_ATTEMPTS
+        int swapAttempts = randomize ? RANDOM_SWAP_ATTEMPTS : 0;
+        for (int attempt = 0; attempt < swapAttempts
                 && !stones.isEmpty() && !water.isEmpty(); attempt++) {
             int stoneIndex = random.nextInt(stones.size());
             int waterIndex = random.nextInt(water.size());

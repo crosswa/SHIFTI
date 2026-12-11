@@ -9,6 +9,7 @@ import controllers.OneVOneController;
 import controllers.RulesController;
 import controllers.TimedController;
 import game.Modes;
+import game.GameSettings;
 import game.BotPlayer;
 import game.TurnTimer;
 import game.diceCycle2;
@@ -26,6 +27,8 @@ public class Main extends Application {
     private final BotPlayer bot = new BotPlayer();
     private final TurnTimer turnTimer = new TurnTimer();
     private int timedTurnSeconds;
+    private int timerPlayer;
+    private Client activeClient;
     private final diceCycle2 dice = new diceCycle2();
 
     @Override
@@ -96,21 +99,18 @@ public class Main extends Application {
     }
 
     private void showGame(Modes mode, int playerCount, boolean online, int turnSeconds) throws Exception {
-        if (mode == Modes.Custom) {
-            throw new UnsupportedOperationException(
-                    mode + " is still being implemented");
-        }
+        showGame(GameSettings.forMode(mode, playerCount, online, turnSeconds));
+    }
 
-        if (mode.usesBot() && (online || playerCount != 2)) {
-            throw new IllegalArgumentException("Bot games use two local players");
-        }
+    public void showGame(GameSettings settings) throws Exception {
+        boolean online = settings.online();
 
         Stage stage = window;
         FXMLLoader loader = new FXMLLoader(Main.class.getResource("/Board.fxml"));
 
         loader.setControllerFactory(controllerClass -> {
             if (controllerClass == BoardController.class) {
-                return new BoardController(mode, playerCount);
+                return new BoardController(settings);
             }
 
             throw new IllegalArgumentException(
@@ -121,10 +121,12 @@ public class Main extends Application {
         BoardController controller = loader.getController();
         bot.activate(controller);
         turnTimer.stop();
-        timedTurnSeconds = turnSeconds;
+        timerPlayer = 0;
+        timedTurnSeconds = settings.turnSeconds();
 
         final int[] myPlayer = {online ? 0 : 1};
         final Client[] clientHolder = {null};
+        activeClient = null;
 
         if (online) {
             Client client = new Client("127.0.0.1", 5000, message -> {
@@ -134,6 +136,7 @@ public class Main extends Application {
                     if (data[0].equals("PLAYER") && data.length == 2) {
                         try {
                             myPlayer[0] = Integer.parseInt(data[1]);
+                            controller.setLocalPlayer(myPlayer[0]);
 
                             System.out.println("You are player " + myPlayer[0]);
 
@@ -144,6 +147,8 @@ public class Main extends Application {
                             controller.setRollAvailable(
                                     myPlayer[0] == controller.getCurrentPlayer()
                                             && !dice.hasRolled());
+                            updateTurnTimer(stage, controller, clientHolder[0],
+                                    myPlayer[0], online, false);
 
                         } catch (NumberFormatException error) {
                             System.err.println(
@@ -170,12 +175,15 @@ public class Main extends Application {
                                 !rolled
                                         && myPlayer[0] == controller.getCurrentPlayer());
 
+                        updateTurnTimer(stage, controller, clientHolder[0],
+                                myPlayer[0], online, false);
                         updateTitle(stage, controller);
                     }
                 });
             });
 
             clientHolder[0] = client;
+            activeClient = client;
             controller.setClient(client);
         }
 
@@ -251,23 +259,47 @@ public class Main extends Application {
 
         controller.showTurnBanner();
 
-        turnTimer.stop();
-        controller.showTurnSeconds(-1);
-        if (timedTurnSeconds > 0 && !controller.isBotTurn()) {
-            turnTimer.start(timedTurnSeconds, controller::showTurnSeconds, () -> {
-                if (controller.isGameOver() || controller.isBotTurn()) {
-                    return;
-                }
-                controller.beginTurn(0, 0);
-                controller.advanceTurn();
-                prepareTurn(stage, controller, myPlayer, online);
-                controller.showBanner("Time's up! Bot's turn.");
-            });
-        }
+        updateTurnTimer(stage, controller, activeClient, myPlayer, online, true);
 
         updateTitle(stage, controller);
         bot.schedule(controller, dice::hasRolled,
                 () -> rollForTurn(stage, controller, null, myPlayer, online));
+    }
+
+    private void updateTurnTimer(
+            Stage stage,
+            BoardController controller,
+            Client client,
+            int myPlayer,
+            boolean online,
+            boolean newTurn) {
+
+        boolean timedHumanTurn = timedTurnSeconds > 0
+                && !controller.isBotTurn()
+                && !controller.isGameOver()
+                && (!online || myPlayer == controller.getCurrentPlayer());
+
+        if (!timedHumanTurn) {
+            turnTimer.stop();
+            timerPlayer = 0;
+            controller.showTurnSeconds(-1);
+            return;
+        }
+        if (!newTurn && timerPlayer == controller.getCurrentPlayer()) {
+            return;
+        }
+
+        timerPlayer = controller.getCurrentPlayer();
+        turnTimer.start(timedTurnSeconds, controller::showTurnSeconds, () -> {
+            int expiredPlayer = controller.getCurrentPlayer();
+            controller.beginTurn(0, 0);
+            controller.advanceTurn();
+            prepareTurn(stage, controller, myPlayer, online);
+            controller.showBanner("Player " + expiredPlayer + " ran out of time.");
+            if (online) {
+                sendState(client, controller);
+            }
+        });
     }
 
     private void rollForTurn(

@@ -1,5 +1,6 @@
 package controllers;
 import game.BoardLayout;
+import game.GameSettings;
 import game.BotPlayer;
 import game.Modes;
 import game.Piece;
@@ -47,7 +48,8 @@ public class BoardController {
     private final int players;
 
     private final BotPlayer bot = new BotPlayer();
-    private final Modes mode;
+    private final GameSettings settings;
+    private int localPlayer;
     private final int playerPieces;
 
     private final Piece[][] pieces;
@@ -70,15 +72,13 @@ public class BoardController {
     }
 
     public BoardController(Modes mode, int playerCount) {
-        if (playerCount < 2 || playerCount > 4) {
-            throw new IllegalArgumentException(
-                    "Player count must be between 2 and 4"
-            );
-        }
-        this.mode = mode;
-        this.players = playerCount;
-        this.playerPieces = mode.getPiecesPerPlayer();
+        this(GameSettings.forMode(mode, playerCount, false, 0));
+    }
 
+    public BoardController(GameSettings settings) {
+        this.settings = settings;
+        this.players = settings.playerCount();
+        this.playerPieces = settings.piecesPerPlayer();
         this.pieces = new Piece[players][playerPieces];
         this.sprites = new ImageView[players][playerPieces];
     }
@@ -93,7 +93,7 @@ public class BoardController {
         turnBannerAnimation = new SequentialTransition(hold, fade);
         turnBannerAnimation.setOnFinished(event -> turnBanner.setVisible(false));
 
-        boardLayout.createBoard(players);
+        boardLayout.createBoard(players, settings.randomizeBoard());
         path = loadImage("path.png");
         water = loadImage("water.png");
 
@@ -188,7 +188,7 @@ public class BoardController {
         button.setFocusTraversable(false);
         button.setAccessibleText("Shift row " + row + (direction < 0 ? " left" : " right"));
         button.setOnAction(event -> {
-            if (!isBotTurn()) {
+            if (canUseHumanControls()) {
                 requestShift(row, direction);
             }
         });
@@ -246,7 +246,7 @@ public class BoardController {
     }
 
     private void selectPiece(int player, int piece) {
-        if (isBotTurn() || gameOver || movesLeft <= 0 || selectionLocked) {
+        if (!canUseHumanControls() || gameOver || movesLeft <= 0 || selectionLocked) {
             return;
         }
 
@@ -268,8 +268,8 @@ public class BoardController {
         for (int row = BoardLayout.FIRST_PLAYABLE_ROW; row <= BoardLayout.LAST_PLAYABLE_ROW; row++) {
             shiftButtons[row][0].setVisible(show);
             shiftButtons[row][1].setVisible(show);
-            shiftButtons[row][0].setDisable(!show || isBotTurn() || !canRequestShift(row, -1));
-            shiftButtons[row][1].setDisable(!show || isBotTurn() || !canRequestShift(row, 1));
+            shiftButtons[row][0].setDisable(!show || !canUseHumanControls() || !canRequestShift(row, -1));
+            shiftButtons[row][1].setDisable(!show || !canUseHumanControls() || !canRequestShift(row, 1));
         }
     }
 
@@ -312,7 +312,7 @@ public class BoardController {
     }
 
     public void handleKey(KeyCode key) {
-        if (isBotTurn()) {
+        if (!canUseHumanControls()) {
             return;
         }
         int rowChange = 0;
@@ -351,8 +351,12 @@ public class BoardController {
         if (piece.isWin(currentPlayer)) {
             gameOver = true;
         } else {
-            captured = PieceCapture.captureAll(piece, pieces[getOppPlayer() - 1]);
-            if(captured){
+            for (int opponent = 0; opponent < players; opponent++) {
+                if (opponent != currentPlayer - 1) {
+                    captured |= PieceCapture.captureAll(piece, pieces[opponent]);
+                }
+            }
+            if (captured) {
                 capturingPlayer = currentPlayer;
             }
         }
@@ -365,8 +369,18 @@ public class BoardController {
         }
     }
 
+    public void setLocalPlayer(int player) {
+        localPlayer = player;
+        updateShiftButtons();
+    }
+
+    private boolean canUseHumanControls() {
+        return !isBotTurn()
+                && (!settings.online() || localPlayer == currentPlayer);
+    }
+
     public boolean isBotTurn() {
-        return mode.usesBot() && currentPlayer == 2;
+        return settings.usesBot() && currentPlayer == 2;
     }
 
     // Apply one action through the same rules used by human input.
@@ -376,12 +390,17 @@ public class BoardController {
         }
 
         if (movesLeft > 0) {
-            selectedPieceIndex = 0;
-            BotPlayer.Move move = bot.chooseMove(
-                    boardLayout, pieces[1][0], 2, pieces[1]);
-            if (move != null) {
-                moveSelectedPiece(move.rowChange(), move.colChange());
-                return;
+            for (int index = 0; index < playerPieces; index++) {
+                if (selectionLocked && index != selectedPieceIndex) {
+                    continue;
+                }
+                BotPlayer.Move move = bot.chooseMove(
+                        boardLayout, pieces[1][index], 2, pieces[1]);
+                if (move != null) {
+                    selectedPieceIndex = index;
+                    moveSelectedPiece(move.rowChange(), move.colChange());
+                    return;
+                }
             }
         }
 
@@ -409,7 +428,7 @@ public class BoardController {
     }
 
     public void setRollAvailable(boolean available) {
-        rollDiceButton.setDisable(!available || isBotTurn());
+        rollDiceButton.setDisable(!available || !canUseHumanControls());
     }
 
     public void setOnAction(Runnable onAction) {
@@ -481,8 +500,7 @@ public class BoardController {
     }
 
     public void showCapture(){
-        showBanner("Player " + capturingPlayer + " captured Player " 
-                + (capturingPlayer == 1 ? 2 : 1) + "'s piece!");
+        showBanner("Player " + capturingPlayer + " captured an opponent's piece!");
 
         if (currentPlayer != capturingPlayer) {
             showTurnBanner();
