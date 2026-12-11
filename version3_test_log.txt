@@ -1,0 +1,50 @@
+Version 3 verification — 11 December 2026
+JDK 21 / JavaFX 21.0.2. Standalone main-method tests.
+
+Version3Test
+PASS V3-01 Custom settings and connection limits (80 combinations)
+PASS V3-02 Fixed openings and active-player routes (30 generated boards)
+PASS V3-03 Board snapshot round-trip and invalid-state rejection
+PASS V3-04 Bot routes (10 boards) and legal shift selection
+PASS V3-05 Timer deadline calculations and stop (animation not exercised)
+5/5 Version 3 model test groups passed.
+Exit code 0
+
+CapTest
+PASS Different squares do not match
+PASS No capture on separate squares
+PASS A piece cannot capture itself
+PASS Matching coordinates share a square
+PASS A capture is reported
+PASS Captured piece returns to its start
+PASS Capturing piece stays where it landed
+7/7 capture checks passed.
+Exit code 0
+
+MenuTest — graphical desktop check
+Dec 11, 2026 3:13:27 AM com.sun.javafx.application.PlatformImpl startup
+WARNING: Unsupported JavaFX configuration: classes were loaded from 'unnamed module @1ddc4ec2'
+RenderJob.run: internal exception
+java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0
+	at java.base/java.util.Arrays$ArrayList.get(Arrays.java:4266)
+	at java.base/java.util.Collections$UnmodifiableList.get(Collections.java:1502)
+	at com.sun.glass.ui.Screen.getMainScreen(Screen.java:59)
+	at com.sun.prism.sw.SWPipeline.getDefaultResourceFactory(SWPipeline.java:83)
+	at com.sun.prism.GraphicsPipeline.getDefaultResourceFactory(GraphicsPipeline.java:151)
+	at com.sun.javafx.tk.quantum.QuantumRenderer.lambda$createResourceFactory$2(QuantumRenderer.java:163)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:572)
+	at java.base/java.util.concurrent.FutureTask.runAndReset(FutureTask.java:358)
+	at com.sun.javafx.tk.RenderJob.run(RenderJob.java:58)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at com.sun.javafx.tk.quantum.QuantumRenderer$PipelineRunnable.run(QuantumRenderer.java:126)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+FAIL MenuTest timed out. A working JavaFX display is required.
+Exception in thread "Glass/Prism Shutdown Hook" java.lang.NullPointerException: Cannot invoke "com.sun.glass.ui.Timer.stop()" because "this.pulseTimer" is null
+	at com.sun.javafx.tk.quantum.QuantumToolkit.dispose(QuantumToolkit.java:858)
+	at com.sun.javafx.tk.quantum.QuantumToolkit$1.run(QuantumToolkit.java:262)
+
+Exit code 1
+
+GUI status: BLOCKED by JavaFX display initialization in this session.
+GUI-01 through GUI-03 have not been verified. Run MenuTest on a graphical desktop.
