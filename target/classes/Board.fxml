@@ -57,6 +57,7 @@
                         </Pane>
                      </graphic>
                   </Button>
+                  <Label fx:id="turnTimerLabel" managed="false" visible="false" text="Time left: 60s" />
                </children>
             </HBox>
          </bottom>

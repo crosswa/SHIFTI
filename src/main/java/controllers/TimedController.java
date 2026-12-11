@@ -1,7 +1,6 @@
 package controllers;
 
 import app.Main;
-import game.Modes;
 import javafx.fxml.FXML;
 
 public class TimedController {
@@ -13,11 +12,11 @@ public class TimedController {
 
     @FXML
     private void startEasyGame() throws Exception{
-        main.showGame(Modes.Timed, 2, false);
+        main.showTimedGame(60);
     }
     @FXML
     private void startHardGame() throws Exception{
-        main.showGame(Modes.Timed, 2, false);
+        main.showTimedGame(30);
     }
     @FXML 
     private void openModesMenu() throws Exception{

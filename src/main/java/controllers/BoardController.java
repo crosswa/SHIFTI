@@ -30,6 +30,8 @@ public class BoardController {
     @FXML
     private Label turnBanner;
     @FXML
+    private Label turnTimerLabel;
+    @FXML
     private Button rollDiceButton;
 
     private SequentialTransition turnBannerAnimation;
@@ -394,6 +396,12 @@ public class BoardController {
         // Neither budget has an available action, so pass the blocked turn.
         beginTurn(0, 0);
         onAction.run();
+    }
+
+    public void showTurnSeconds(int seconds) {
+        turnTimerLabel.setVisible(seconds >= 0);
+        turnTimerLabel.setManaged(seconds >= 0);
+        turnTimerLabel.setText(seconds >= 0 ? "Time left: " + seconds + "s" : "");
     }
 
     public void setOnRollDice(Runnable rollDice) {

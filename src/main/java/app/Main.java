@@ -10,6 +10,7 @@ import controllers.RulesController;
 import controllers.TimedController;
 import game.Modes;
 import game.BotPlayer;
+import game.TurnTimer;
 import game.diceCycle2;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -23,12 +24,17 @@ public class Main extends Application {
 
     private Stage window;
     private final BotPlayer bot = new BotPlayer();
+    private final TurnTimer turnTimer = new TurnTimer();
+    private int timedTurnSeconds;
     private final diceCycle2 dice = new diceCycle2();
 
     @Override
     public void start(Stage stage) throws Exception {
         window = stage;
-        window.setOnHidden(event -> bot.stop());
+        window.setOnHidden(event -> {
+            bot.stop();
+            turnTimer.stop();
+        });
         window.setTitle("Minotaur's Maze");
         window.setResizable(false);
         showMainMenu();
@@ -65,6 +71,7 @@ public class Main extends Application {
         }
 
         bot.stop();
+        turnTimer.stop();
         window.setScene(new Scene(root));
         window.sizeToScene();
     }
@@ -78,6 +85,17 @@ public class Main extends Application {
     }
 
     public void showGame(Modes mode, int playerCount, boolean online) throws Exception {
+        showGame(mode, playerCount, online, mode == Modes.Timed ? 60 : 0);
+    }
+
+    public void showTimedGame(int seconds) throws Exception {
+        if (seconds <= 0) {
+            throw new IllegalArgumentException("Turn duration must be positive");
+        }
+        showGame(Modes.Timed, 2, false, seconds);
+    }
+
+    private void showGame(Modes mode, int playerCount, boolean online, int turnSeconds) throws Exception {
         if (mode == Modes.Custom) {
             throw new UnsupportedOperationException(
                     mode + " is still being implemented");
@@ -102,6 +120,8 @@ public class Main extends Application {
         Parent root = loader.load();
         BoardController controller = loader.getController();
         bot.activate(controller);
+        turnTimer.stop();
+        timedTurnSeconds = turnSeconds;
 
         final int[] myPlayer = {online ? 0 : 1};
         final Client[] clientHolder = {null};
@@ -231,6 +251,20 @@ public class Main extends Application {
 
         controller.showTurnBanner();
 
+        turnTimer.stop();
+        controller.showTurnSeconds(-1);
+        if (timedTurnSeconds > 0 && !controller.isBotTurn()) {
+            turnTimer.start(timedTurnSeconds, controller::showTurnSeconds, () -> {
+                if (controller.isGameOver() || controller.isBotTurn()) {
+                    return;
+                }
+                controller.beginTurn(0, 0);
+                controller.advanceTurn();
+                prepareTurn(stage, controller, myPlayer, online);
+                controller.showBanner("Time's up! Bot's turn.");
+            });
+        }
+
         updateTitle(stage, controller);
         bot.schedule(controller, dice::hasRolled,
                 () -> rollForTurn(stage, controller, null, myPlayer, online));
@@ -312,6 +346,8 @@ public class Main extends Application {
                 + controller.getCurrentPlayer();
 
         if (controller.isGameOver()) {
+            turnTimer.stop();
+            controller.showTurnSeconds(-1);
             controller.showWin();
             stage.setTitle(title + " wins!");
 
