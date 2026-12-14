@@ -89,6 +89,7 @@
           <mainJar>${project.build.finalName}.jar</mainJar>
           <mainClass>${main.class}</mainClass>
           <type>${installer.type}</type>
+          <icon>${project.basedir}/icons/${installer.icon}</icon>
         </configuration>
       </plugin>
     </plugins>
@@ -97,12 +98,14 @@
     <profile>
       <id>windows</id>
       <properties>
+        <installer.icon>icon.ico</installer.icon>
         <installer.type>EXE</installer.type>
       </properties>
     </profile>
     <profile>
       <id>mac</id>
       <properties>
+        <installer.icon>icon.icns</installer.icon>
         <installer.type>DMG</installer.type>
       </properties>
     </profile>

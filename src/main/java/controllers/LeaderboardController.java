@@ -1,9 +1,10 @@
 package controllers;
 
-import app.Main;
-import game.Leaderboard;
 import java.util.List;
 import java.util.Optional;
+
+import app.Main;
+import game.Leaderboard;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;

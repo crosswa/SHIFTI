@@ -130,6 +130,7 @@
                     <mainJar>${project.build.finalName}.jar</mainJar>
                     <mainClass>${main.class}</mainClass>
                     <type>${installer.type}</type>
+                    <icon>${project.basedir}/icons/${installer.icon}</icon>
                 </configuration>
             </plugin>
         </plugins>
@@ -145,6 +146,7 @@
             </activation>
             <properties>
                 <installer.type>EXE</installer.type>
+                <installer.icon>icon.ico</installer.icon>
             </properties>
         </profile>
         <profile>
@@ -156,6 +158,7 @@
             </activation>
             <properties>
                 <installer.type>DMG</installer.type>
+                <installer.icon>icon.icns</installer.icon>
             </properties>
         </profile>
     </profiles>
