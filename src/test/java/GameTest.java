@@ -298,6 +298,10 @@ public class GameTest {
 
     public static void main(String[] args) {
         try {
+            //Keep test captures out of the real leaderboard file.
+            java.nio.file.Path scores = java.nio.file.Files.createTempFile("leaderboard", ".properties");
+            scores.toFile().deleteOnExit();
+            System.setProperty("shifti.leaderboard", scores.toString());
             runTests();
         } catch (Exception failure) {
             failure.printStackTrace();

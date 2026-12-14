@@ -27,6 +27,11 @@ public class MainMenuController {
     }
 
     @FXML
+    private void openLeaderboard() throws Exception {
+        main.showPage("/LeaderboardMenu.fxml");
+    }
+
+    @FXML
     private void exitGame() {
         Platform.exit();
     }

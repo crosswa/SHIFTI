@@ -1,15 +1,17 @@
 package controllers;
 import app.Main;
 import game.BoardLayout;
-import game.GameSettings;
 import game.BotPlayer;
+import game.GameSettings;
+import game.Leaderboard;
 import game.Modes;
 import game.Piece;
 import game.PieceCapture;
-import javafx.application.Platform;
+import game.Scoreboard;
 import javafx.animation.FadeTransition;
 import javafx.animation.PauseTransition;
 import javafx.animation.SequentialTransition;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
@@ -18,8 +20,8 @@ import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
@@ -44,6 +46,10 @@ public class BoardController {
     private Label gameOverTitle;
     @FXML
     private Label gameOverMessage;
+    @FXML
+    private Label scoreboardLabel;
+    @FXML
+    private Label gameOverScores;
 
     private Main main;
     @FXML
@@ -68,6 +74,7 @@ public class BoardController {
 
     private final Piece[][] pieces;
     private final ImageView[][] sprites;
+    private final Scoreboard scoreboard;
 
     private int selectedPieceIndex = -1;
     private boolean selectionLocked = false;
@@ -95,6 +102,24 @@ public class BoardController {
         this.playerPieces = settings.piecesPerPlayer();
         this.pieces = new Piece[players][playerPieces];
         this.sprites = new ImageView[players][playerPieces];
+        String[] names = new String[players];
+        for (int i = 0; i < players; i++) {
+            names[i] = "Player " + (i + 1);
+        }
+        if (settings.usesBot()) {
+            names[1] = "Bot";
+        }
+        this.scoreboard = new Scoreboard(names, Leaderboard.load());
+    }
+
+    public Scoreboard getScoreboard() {
+        return scoreboard;
+    }
+
+    private void updateScoreboard() {
+        if (scoreboardLabel != null) {
+            scoreboardLabel.setText(scoreboard.summary());
+        }
     }
 
     // *** BOARD BUILDING ***
@@ -257,6 +282,7 @@ public class BoardController {
             }
         }
         updateShiftButtons();
+        updateScoreboard();
         gameContent.setDisable(gameOver);
         gameOverScreen.setVisible(gameOver);
         gameOverScreen.setManaged(gameOver);
@@ -370,10 +396,16 @@ public class BoardController {
         boolean captured = false;
         if (piece.isWin(currentPlayer)) {
             gameOver = true;
+            scoreboard.recordWin(currentPlayer);
         } else {
             for (int opponent = 0; opponent < players; opponent++) {
                 if (opponent != currentPlayer - 1) {
-                    captured |= PieceCapture.captureAll(piece, pieces[opponent]);
+                    for (Piece other : pieces[opponent]) {
+                        if (PieceCapture.capture(piece, other)) {
+                            captured = true;
+                            scoreboard.recordCapture(currentPlayer);
+                        }
+                    }
                 }
             }
             if (captured) {
@@ -542,6 +574,15 @@ public class BoardController {
 
         gameOverTitle.setText(result);
         gameOverMessage.setText("Player " + currentPlayer + " escaped the maze!");
+        StringBuilder scores = new StringBuilder("Scoreboard (wins / captures)");
+        for (int player = 1; player <= players; player++) {
+            scores.append("\n").append(scoreboard.getName(player))
+                    .append(":  ").append(scoreboard.getWins(player))
+                    .append(" / ").append(scoreboard.getCaptures(player));
+        }
+        if (gameOverScores != null) {
+            gameOverScores.setText(scores.toString());
+        }
         gameContent.setDisable(true);
         gameOverScreen.setManaged(true);
         gameOverScreen.setVisible(true);
@@ -577,6 +618,7 @@ public class BoardController {
         currentPlayer = 1;
         capturingPlayer = 0;
         gameOver = false;
+        scoreboard.startNewRound();
         beginTurn(0, 0);
     }
 
@@ -657,13 +699,18 @@ public class BoardController {
             }
         }
 
+        //This round's captures, so the other window's scoreboard stays in step.
+        for (int player = 1; player <= players; player++) {
+            message.append("|").append(scoreboard.getRoundCaptures(player));
+        }
+
         return message.toString();
     }
 
     // Applies a complete snapshot received from the other player.
     public void receiveState(String[] data) {
         int expectedLength =
-                26 + players * playerPieces * 2;
+                26 + players * playerPieces * 2 + players;
 
         if (data.length != expectedLength
                 || !"STATE".equals(data[0])) {
@@ -721,6 +768,18 @@ public class BoardController {
 
                     pieces[player][piece].moveTo(row, col);
                 }
+            }
+
+            int[] reportedCaptures = new int[players];
+            for (int player = 0; player < players; player++) {
+                reportedCaptures[player] = Integer.parseInt(data[field++]);
+            }
+            if (gameOver && !newGameOver) {
+                scoreboard.startNewRound();
+            }
+            scoreboard.syncRoundCaptures(reportedCaptures);
+            if (!gameOver && newGameOver) {
+                scoreboard.recordWin(newPlayer);
             }
 
             currentPlayer = newPlayer;

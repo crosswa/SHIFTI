@@ -15,6 +15,13 @@
 <StackPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="700.0" prefWidth="700.0" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="controllers.BoardController">
    <children>
       <BorderPane fx:id="gameContent" prefHeight="700" prefWidth="700">
+         <top>
+            <Label fx:id="scoreboardLabel" maxWidth="Infinity" alignment="CENTER" style="-fx-background-color: #282532; -fx-text-fill: #fffdf5; -fx-font-size: 13; -fx-font-weight: bold;" text="Scoreboard">
+               <padding>
+                  <Insets bottom="6" left="12" right="12" top="6" />
+               </padding>
+            </Label>
+         </top>
          <center>
             <StackPane>
                <children>
@@ -77,6 +84,7 @@
                      <font>
                         <Font name="Coolvetica Regular" size="13.0" />
                      </font></Label>
+                  <Label fx:id="gameOverScores" style="-fx-font-size: 13;" text="" textAlignment="CENTER" wrapText="true" />
                   <Button fx:id="tryAgainButton" mnemonicParsing="false" onAction="#tryAgain" text="Try Again">
                      <font>
                         <Font name="DIN Alternate Bold" size="13.0" />

@@ -64,6 +64,11 @@
                         <Font name="Coolvetica Regular" size="16.0" />
                      </font>
                   </Button>
+                  <Button fx:id="leaderboardSelect" mnemonicParsing="false" onAction="#openLeaderboard" text="Leaderboard">
+                     <font>
+                        <Font name="Coolvetica Regular" size="16.0" />
+                     </font>
+                  </Button>
                   <Button fx:id="ruleSelect" mnemonicParsing="false" onAction="#openRules" text="Rules">
                      <font>
                         <Font name="Coolvetica Regular" size="16.0" />

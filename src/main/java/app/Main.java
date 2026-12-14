@@ -3,14 +3,15 @@ package app;
 import controllers.BoardController;
 import controllers.ClassicController;
 import controllers.CustomController;
+import controllers.LeaderboardController;
 import controllers.MainMenuController;
 import controllers.ModeController;
 import controllers.OneVOneController;
 import controllers.RulesController;
 import controllers.TimedController;
-import game.Modes;
-import game.GameSettings;
 import game.BotPlayer;
+import game.GameSettings;
+import game.Modes;
 import game.TurnTimer;
 import game.diceCycle2;
 import javafx.application.Application;
@@ -75,8 +76,10 @@ public class Main extends Application {
             menu.setMain(this);
         } else if (controller instanceof CustomController menu) {
             menu.setMain(this);
+        } else if (controller instanceof LeaderboardController menu) {
+            menu.setMain(this);
         }
-
+        
         bot.stop();
         turnTimer.stop();
         activeController = null;

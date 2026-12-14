@@ -52,7 +52,11 @@ public class MenuTest {
                 false, false, false, false));
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
+        //Keep test wins out of the real leaderboard file.
+        java.nio.file.Path scores = java.nio.file.Files.createTempFile("leaderboard", ".properties");
+        scores.toFile().deleteOnExit();
+        System.setProperty("shifti.leaderboard", scores.toString());
         CompletableFuture.delayedExecutor(15, TimeUnit.SECONDS).execute(() -> {
             System.err.println("FAIL MenuTest timed out. A working JavaFX display is required.");
             System.exit(1);
@@ -88,8 +92,13 @@ public class MenuTest {
                     ((Button) scene.lookup("#tryAgainButton")).fire();
                     check(!board.isGameOver() && board.getCurrentPlayer() == 1, "Retry resets the game");
                     check(!scene.lookup("#gameOverScreen").isVisible(), "Retry hides the popup");
-                    check(board.createNetworkState(0, 0, false).split("\\|").length == 38,
+                    //26 fixed fields + 3 players x 2 pieces x (row, col) + 3 capture counts
+                    check(board.createNetworkState(0, 0, false).split("\\|").length == 41,
                             "Retry retains three players and two pieces");
+                    check(board.getScoreboard().getWins(1) == 1,
+                            "Scoreboard keeps wins across Try Again");
+                    check(((javafx.scene.control.Label) scene.lookup("#scoreboardLabel")).getText()
+                            .startsWith("Player 1  W: 1"), "Scoreboard strip shows the win");
                     win(board, scene);
                     ((Button) scene.lookup("#mainMenuButton")).fire();
                     check(stage.getScene().lookup("#classicSelect") != null, "Popup returns to main menu");
